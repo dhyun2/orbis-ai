@@ -1,0 +1,69 @@
+.talk-models {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-inline-size: 0;
+  gap: 5px;
+  border: 0;
+  margin: 0;
+  padding: 0;
+}
+.talk-model-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+}
+.talk-models select,
+.talk-models input {
+  min-width: 0;
+  max-width: 100%;
+  min-height: 30px;
+  padding: 4px 5px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  text-overflow: ellipsis;
+}
+.talk-models select {
+  cursor: pointer;
+  flex: none;
+}
+.talk-models select:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+.talk-models .talk-model {
+  flex: 1 1 126px;
+  font-weight: 610;
+  color: var(--blue);
+  background: var(--blueSoft);
+  border-color: transparent;
+}
+.talk-models .talk-person {
+  flex: 1 1 100px;
+}
+.talk-models input {
+  width: 100%;
+  padding-inline: 9px;
+}
+.talk-models small[role='alert'] {
+  font-size: 12px;
+  color: #98461e;
+}
+.reply-model {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+@container chatthread (max-width: 426px) {
+  .talk-model-row:has(.talk-person) {
+    flex-wrap: wrap;
+  }
+  .talk-models .talk-person {
+    flex-basis: 100%;
+  }
+}

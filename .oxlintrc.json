@@ -1,0 +1,18 @@
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["eslint", "react", "import"],
+  "categories": {"correctness": "error"},
+  "ignorePatterns": ["**/node_modules/**","release/**","dist/**",".data/**"],
+  "rules": {
+    "no-eval": "error",
+    "import/no-cycle": "error",
+    "no-restricted-imports": ["error",{"patterns":["../*","@studio/desktop","@studio/renderer"]}]
+  },
+  "overrides": [
+    {
+      "files": ["apps/renderer/**/*","packages/office/**/*","packages/collaboration/**/*","packages/contracts/**/*"],
+      "rules": {"no-restricted-imports":["error",{"patterns":["../*","electron","node:*","@studio/engine","@studio/agents","@studio/workspace","@studio/desktop","@studio/renderer"]}]}
+    },
+    {"files":["test/**/*","scripts/**/*"],"rules":{"no-restricted-imports":"off"}}
+  ]
+}

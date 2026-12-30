@@ -1,0 +1,75 @@
+.research select {
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: white;
+}
+.reading {
+  display: grid;
+  grid-template-columns: minmax(195px, 31%) minmax(0, 1fr);
+  border-top: 1px solid var(--line);
+  min-height: 380px;
+}
+.sources {
+  padding: 12px;
+  border-right: 1px solid var(--line);
+  max-height: 72vh;
+  overflow: auto;
+}
+.sources button {
+  display: flex;
+  align-items: flex-start;
+  justify-content: flex-start;
+  width: 100%;
+  padding: 14px 10px;
+  margin-bottom: 4px;
+}
+.sources button[aria-pressed='true'] {
+  background: var(--blueSoft);
+  color: var(--blue);
+}
+.sources small {
+  display: block;
+  font-size: 12px;
+  margin-top: 6px;
+}
+.reading article {
+  padding: 24px;
+  line-height: 1.8;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.reading h2,
+.reading h3,
+.reading .note,
+.reading article > .link {
+  margin-top: 19px;
+  margin-bottom: 7px;
+}
+.reading .note {
+  display: grid;
+  gap: 7px;
+}
+.reading .note button {
+  justify-content: start;
+  overflow-wrap: anywhere;
+}
+.reading pre {
+  max-height: 340px;
+  overflow: auto;
+  background: white;
+}
+@media (max-width: 960px) {
+  .reading {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sources {
+    display: flex;
+    max-height: 210px;
+    overflow: auto;
+    border-right: 0;
+  }
+  .sources button {
+    min-width: 180px;
+  }
+}

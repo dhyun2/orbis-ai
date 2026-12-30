@@ -1,0 +1,352 @@
+.direct-chat {
+  --direct-ink: #192641;
+  --direct-muted: #66748d;
+  --direct-accent: #6755d9;
+  --direct-border: #e3e7f0;
+  background: white;
+  color: var(--direct-ink);
+  font-size: 14px;
+  flex: 0 0 336px;
+  width: min(336px, 100%);
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  min-width: 0;
+  border-left: 1px solid var(--direct-border);
+  overflow: hidden;
+}
+.direct-chat button {
+  font-weight: 600;
+}
+.direct-chat button:disabled {
+  cursor: not-allowed;
+}
+.direct-chat button:hover:not(:disabled) {
+  color: var(--direct-accent);
+  background: #f2f0ff;
+}
+.direct-chat :focus-visible {
+  outline: 2px solid var(--direct-accent);
+  outline-offset: 1px;
+}
+.direct-chat small,
+.direct-chat time,
+.direct-caption {
+  color: var(--direct-muted);
+  line-height: 1.5;
+  font-size: 12px;
+}
+.direct-chat svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.direct-top,
+.direct-person,
+.direct-person small,
+.direct-input > div,
+.direct-progress,
+.direct-alert,
+.direct-ideas,
+.direct-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.direct-top {
+  flex: none;
+  padding: 13px 12px 13px 16px;
+  gap: 4px;
+  border-bottom: 1px solid var(--direct-border);
+}
+.direct-person {
+  justify-content: flex-start;
+  flex: 1;
+  min-width: 0;
+  margin-right: 6px;
+  gap: 10px;
+}
+.direct-person span,
+.direct-person strong,
+.direct-person small,
+.direct-progress > div,
+.direct-progress small,
+.direct-meta b {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.direct-person strong {
+  font-size: 15px;
+  display: block;
+}
+.direct-person small {
+  display: block;
+  font-weight: 500;
+  text-align: left;
+}
+.direct-person i {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #a3acbc;
+}
+.direct-person .connected {
+  background: #259a73;
+}
+.direct-icon {
+  width: 31px;
+  height: 31px;
+  color: #5a6680;
+}
+.direct-chat .direct-icon svg.lucide {
+  width: 18px;
+  height: 18px;
+}
+.direct-intro,
+.direct-transcript {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+.direct-intro {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: auto;
+  padding: 24px;
+  text-align: center;
+}
+.direct-intro > :first-child {
+  margin-top: auto;
+}
+.direct-intro h3 {
+  margin-top: 15px;
+  font-size: 17px;
+}
+.direct-intro p {
+  color: #596985;
+  font-size: 13px;
+  margin: 6px 0 0;
+  line-height: 1.65;
+}
+.direct-ideas {
+  min-height: 34px;
+  margin: 18px auto auto;
+}
+.direct-ideas button {
+  font-size: 13px;
+  color: #5a47be;
+  border-radius: 20px;
+  border: 1px solid #ddd8fa;
+  padding: 7px 13px;
+  background: #faf9ff;
+}
+.direct-transcript [role='log'] {
+  height: 100%;
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+  padding: 17px 15px 5px;
+  outline-offset: -2px;
+}
+.direct-line {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin-bottom: 20px;
+}
+.direct-line > div {
+  min-width: 0;
+}
+.direct-meta {
+  margin-bottom: 5px;
+  gap: 6px;
+}
+.direct-meta b {
+  font-size: 12px;
+  flex-shrink: 0;
+  max-width: 46%;
+}
+.direct-meta .reply-model {
+  font-size: 11px;
+  color: var(--direct-muted);
+}
+.direct-compose .talk-models {
+  margin-bottom: 7px;
+}
+.direct-meta time {
+  font-size: 11px;
+  flex: none;
+}
+.direct-message {
+  color: var(--direct-ink);
+  border-radius: 3px 15px 15px 15px;
+  background: #f1f4fa;
+  padding: 10px 13px;
+  font-size: 14px;
+  line-height: 1.64;
+  overflow-wrap: anywhere;
+}
+.direct-line.mine {
+  justify-content: flex-end;
+}
+.direct-line.mine > div {
+  max-width: 87%;
+}
+.direct-line.mine .direct-meta {
+  justify-content: flex-end;
+}
+.direct-line.mine .direct-message {
+  color: white;
+  background: var(--direct-accent);
+  border-radius: 15px 3px 15px 15px;
+  white-space: pre-wrap;
+}
+.direct-message :is(h1, h2, h3, h4, h5, h6) {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.direct-message :is(ol, ul) {
+  padding-left: 1.2em;
+}
+.direct-message pre,
+.direct-message code {
+  padding: 2px 3px;
+  border-radius: 5px;
+  background: #e1e6f1;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 12px;
+}
+.direct-message pre {
+  padding: 8px;
+}
+.direct-message blockquote {
+  padding-left: 9px;
+  margin-inline: 0;
+  border-left: 3px solid #c1b9fa;
+}
+.direct-message > * {
+  margin: 0;
+}
+.direct-message > * + * {
+  margin-top: 8px;
+}
+.direct-jump {
+  position: absolute;
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 12px;
+  background: white;
+  border-radius: 20px;
+  color: var(--direct-accent);
+  box-shadow: 0 2px 14px #17294929;
+  font-size: 12px;
+}
+.direct-progress,
+.direct-alert {
+  padding: 10px;
+  margin: 0 14px;
+  border-radius: 11px;
+  gap: 8px;
+  color: #5840b8;
+  background: #f3f2ff;
+  font-size: 13px;
+  line-height: 1.5;
+}
+.direct-progress small {
+  display: block;
+}
+.direct-progress button {
+  min-height: 32px;
+  white-space: nowrap;
+  font-size: 12px;
+  margin-left: auto;
+  flex: none;
+  color: #923941;
+  border: 1px solid #eedce6;
+  background: white;
+  padding: 6px 8px;
+  gap: 5px;
+}
+.direct-progress.offline,
+.direct-alert {
+  color: #89431e;
+  background: #fff3e5;
+}
+.direct-alert {
+  margin: 8px 0;
+}
+.direct-compose {
+  flex: none;
+  padding: 12px 14px;
+}
+.direct-input {
+  border: 1px solid #ced5e4;
+  border-radius: 15px;
+  padding: 10px;
+}
+.direct-input:focus-within {
+  border-color: var(--direct-accent);
+  box-shadow: 0 0 0 3px #6755d915;
+}
+.direct-chat .direct-input textarea {
+  border: 0;
+  outline: 0;
+  resize: none;
+  display: block;
+  padding: 1px 2px;
+  line-height: 1.55;
+  width: 100%;
+  color: var(--direct-ink);
+  background: transparent;
+  scrollbar-width: thin;
+}
+.direct-chat .direct-input textarea::placeholder {
+  color: #748098;
+}
+.direct-input > div {
+  justify-content: space-between;
+  margin-top: 8px;
+}
+.direct-input button {
+  padding: 7px;
+  font-size: 13px;
+  gap: 5px;
+}
+.direct-assign {
+  color: #5345b0;
+}
+.direct-input .direct-send {
+  padding: 8px 13px;
+  color: white;
+  background: var(--direct-accent);
+  border-radius: 10px;
+}
+.direct-chat .direct-send:hover:not(:disabled) {
+  color: white;
+  background: #4e3cb6;
+}
+.direct-chat .direct-send:disabled {
+  opacity: 1;
+  color: #738096;
+  background: #eef1f7;
+}
+.direct-caption {
+  text-align: center;
+  margin: 9px 0 0;
+}
+@media (max-width: 1160px) {
+  .direct-chat {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 9;
+    box-shadow: -8px 0 24px #14244713;
+  }
+}

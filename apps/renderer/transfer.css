@@ -1,0 +1,61 @@
+.more-tools {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.more-tools button,
+.submitted-files > button {
+  background: var(--bg);
+  border-radius: 12px;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  justify-content: flex-start;
+  font-weight: 600;
+  padding: 14px;
+  font-size: 13px;
+  text-align: left;
+}
+.more-tools button:hover,
+.more-tools button[aria-pressed='true'],
+.submitted-files > button:hover {
+  background: var(--blueSoft);
+  color: var(--blue);
+}
+.more-tools button svg,
+.submitted-files > button svg {
+  color: var(--blue);
+  width: 18px;
+  flex-shrink: 0;
+}
+.submitted-files {
+  display: grid;
+  gap: 7px;
+  margin: 16px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.submitted-files > button {
+  padding: 10px 12px;
+}
+.submitted-files > button span {
+  flex: 1;
+  min-width: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow: hidden;
+}
+.submitted-files > button small {
+  color: var(--muted);
+  white-space: nowrap;
+}
+.transfer .form {
+  margin-top: 12px;
+}
+.transfer .form select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.transfer .form label {
+  min-width: 0;
+}

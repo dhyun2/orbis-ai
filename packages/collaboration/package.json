@@ -1,0 +1,16 @@
+{
+  "name": "@studio/collaboration",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./Chat.jsx"
+  },
+  "dependencies": {
+    "@studio/contracts": "1.0.0",
+    "@studio/office": "1.0.0",
+    "lucide-react": "^1.96.0",
+    "react": "^19.3.1",
+    "react-markdown": "^10.1.0"
+  }
+}

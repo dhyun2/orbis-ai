@@ -1,0 +1,475 @@
+.loft {
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+  touch-action: none;
+  overflow: clip;
+  position: relative;
+  isolation: isolate;
+  user-select: none;
+  background: linear-gradient(145deg, #82cee4, #bceae8 52%, #97d8eb);
+}
+.loft:focus-visible {
+  outline: 2px solid #277d72;
+  outline-offset: -3px;
+}
+.loft canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: grab;
+}
+.sky-puffs {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.63;
+}
+.sky-puffs i {
+  --cloud: #fffdf4;
+  position: absolute;
+  width: 19%;
+  aspect-ratio: 4;
+  left: -10%;
+  bottom: 24%;
+  background: var(--cloud);
+  border-radius: 200px;
+  box-shadow: 0 0.7cqw 0 #70c3e05f;
+}
+.sky-puffs i:before,
+.sky-puffs i:after {
+  content: '';
+  position: absolute;
+  bottom: 7%;
+  left: 17%;
+  width: 40%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: inherit;
+}
+.sky-puffs i:after {
+  width: 30%;
+  left: 50%;
+}
+.sky-puffs i:nth-child(2) {
+  bottom: 69%;
+  left: 87%;
+  width: 20%;
+}
+.sky-puffs i:nth-child(3) {
+  bottom: 86%;
+  left: 50%;
+  width: 15%;
+}
+.sky-puffs i:nth-child(4) {
+  bottom: 6%;
+  left: 10%;
+  width: 22%;
+}
+.sky-puffs i:nth-child(5) {
+  bottom: 34%;
+  left: 92%;
+  width: 12%;
+}
+.loft-camera {
+  position: absolute;
+  bottom: 15px;
+  right: 15px;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  padding: 4px;
+  background: #fffdf0ed;
+  border: 1px solid #75536530;
+  border-radius: 13px;
+  box-shadow: 0 2px 0 #593c5336;
+  z-index: 6;
+}
+.loft-camera button {
+  width: 34px;
+  height: 34px;
+}
+.loft-camera button:hover {
+  background: #ffdfbc;
+}
+.loft-camera svg.lucide {
+  width: 16px;
+}
+.loft .loft-sign {
+  position: absolute;
+  transform: translate(-50%, -67%);
+  background: #54354c;
+  color: #fffbe3;
+  padding: 0.27cqw 0.68cqw;
+  gap: 4px;
+  font-size: clamp(11px, 1.18cqw, 17px);
+  font-weight: 720;
+  box-shadow: 0 2px 0 #7c4e3d;
+  border: 2px solid #ffe9a0;
+  white-space: nowrap;
+  z-index: 3;
+}
+.loft .loft-sign:hover {
+  background: #276a62;
+}
+.loft .loft-sign svg.lucide {
+  width: 1em;
+  height: 1em;
+}
+.loft .lift {
+  background: #336966;
+}
+.loft .loft-desk {
+  position: absolute;
+  padding: 0;
+  width: calc(4 * var(--desk-unit));
+  height: calc(4.4 * var(--desk-unit));
+  transform: translate(calc(-50% + var(--desk-offset)), -87%);
+  border-radius: 24%;
+}
+.loft-plate {
+  position: absolute;
+  top: 87%;
+  left: calc(50% - var(--desk-offset));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: translate(-50%, -40%);
+  gap: 0.26cqw;
+  max-width: var(--plate-width);
+  width: max-content;
+  overflow: hidden;
+  border: 1px solid #966347;
+  background: #fff8df;
+  color: #472e38;
+  box-shadow: 0 2px 0 #633c42a8;
+  line-height: 1.18;
+  padding: 5px 9px;
+  border-radius: 6px;
+  font-weight: 730;
+  letter-spacing: -0.04em;
+  font-size: clamp(13px, 1.13cqw, 16px);
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.loft-plate b {
+  font-size: 0.85em;
+  color: #aa5125;
+}
+.loft-desk.ais-empty .loft-plate {
+  background: #ffebbf;
+  color: #7b4337;
+}
+.loft-desk:is(:hover, :focus-visible, [aria-pressed='true']) {
+  z-index: 3;
+  background: radial-gradient(ellipse at 55% 90%, #fffbb73d, transparent 65%);
+}
+.loft-desk:is(:hover, :focus-visible, [aria-pressed='true']) .loft-plate {
+  background: #216c5d;
+  border-color: #16473f;
+  color: white;
+}
+.loft-desk:is(:hover, :focus-visible, [aria-pressed='true']) b {
+  color: #ffe785;
+}
+.loft-mood {
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+}
+.mood {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  pointer-events: none;
+  z-index: 2;
+  transform: translate(-50%, -100%);
+}
+.mood span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+  border: 1px solid #6f4353;
+  background: #fffef7;
+  border-radius: 12px 12px 12px 2px;
+  padding: 4px 8px;
+  box-shadow: 0 2px #593a4938;
+  font-size: clamp(12px, 1.02cqw, 14px);
+  font-weight: 700;
+  line-height: 1.12;
+}
+.mood svg.lucide {
+  width: 1.15em;
+  height: 1.15em;
+  stroke-width: 2.2;
+}
+.mood-rest span {
+  opacity: 0;
+  animation: loft-pause 13s var(--delay) ease-in-out infinite;
+}
+.mood-rest svg {
+  color: #ad5837;
+}
+.mood-mail span,
+.mood-done span {
+  background: #fff0ae;
+  color: #78332f;
+}
+.mood-work span,
+.mood-talk span {
+  background: #205e58;
+  color: #fffde6;
+  border-color: #9debc7;
+  animation: loft-bob 1.2s ease-in-out infinite alternate;
+}
+.mood-work span svg {
+  color: #ffda64;
+  fill: #ffda64;
+}
+.mood-error span {
+  background: #ffddd2;
+  color: #992d1f;
+}
+.flying-note {
+  position: absolute;
+  right: -0.7em;
+  width: 1.65em;
+  height: 1.65em;
+  display: grid;
+  place-items: center;
+  background: #ffffec;
+  border-radius: 5px;
+  color: #ce4428;
+  animation: send-mail 2s infinite;
+}
+.loft-station:hover .mood-rest span,
+.loft-station.close .mood-rest span,
+.ais-desk:hover .mood-rest span {
+  animation: none;
+  opacity: 1;
+}
+@keyframes loft-pause {
+  0%,
+  26%,
+  100% {
+    opacity: 0;
+    transform: translateY(5px) scale(0.8);
+  }
+  4%,
+  21% {
+    opacity: 1;
+    transform: translateY(-2px);
+  }
+}
+@keyframes loft-bob {
+  to {
+    transform: translateY(-4px);
+  }
+}
+@keyframes send-mail {
+  0% {
+    transform: translate(-12px, 26px) rotate(-8deg);
+    opacity: 0;
+  }
+  28% {
+    opacity: 1;
+  }
+  85%,
+  100% {
+    opacity: 0;
+    transform: translate(20px, -26px) rotate(16deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mood span,
+  .flying-note {
+    animation: none;
+  }
+  .flying-note {
+    display: none;
+  }
+}
+.mood-rest span i {
+  position: absolute;
+  top: -1.3em;
+  left: 60%;
+  font-size: 1.1em;
+  color: #693c47;
+  text-shadow:
+    1px 1px white,
+    -1px -1px white;
+  font-weight: 900;
+  animation: loft-bob 0.76s ease-in-out alternate infinite;
+}
+.loft-mood.mini .mood span {
+  padding: 4px;
+  transform: translateY(5px);
+}
+.loft-mood.mini .mood span b,
+.loft-mood.near-me .mood-rest {
+  display: none;
+}
+.loft-station:is(:hover, .close) .loft-mood.mini .mood span b {
+  display: inline;
+}
+.loft-mood.mini .mood-rest {
+  visibility: hidden;
+}
+.loft-station:is(:hover, .close) .loft-mood.mini .mood-rest {
+  visibility: visible;
+}
+.loft-station .loft-mood.mini .mood:not(.mood-rest) {
+  transform: translate(-50%, -75%);
+}
+.loft-station .loft-mood.near-me .mood:not(.mood-rest) {
+  transform: translate(-50%, -25%);
+}
+.loft .ais-me {
+  z-index: 4;
+}
+
+.loft-sign::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  height: calc(var(--desk-unit) * 3.5);
+  width: calc(3.3 * var(--desk-unit));
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+.loft-plate > span {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.loft-overview .loft-plate {
+  font-size: 11px;
+  padding: 4px;
+}
+.loft-overview .loft-plate b {
+  display: none;
+}
+.loft .loft-sign.pinned {
+  font-size: 13px;
+  padding: 6px 10px;
+  border-width: 1px;
+  border-color: #fff9e8;
+  border-radius: 11px;
+}
+.loft-sign.pinned::after {
+  display: none;
+}
+.loft-dragging,
+.loft-dragging * {
+  cursor: grabbing !important;
+}
+.loft-camera i {
+  height: 17px;
+  border-left: 1px solid #dbcabf;
+}
+.loft-camera .loft-locate {
+  width: auto;
+  padding: 0 10px;
+  gap: 5px;
+  color: #186353;
+  font-weight: 700;
+  font-size: 13px;
+}
+.loft-panned .loft-camera .loft-locate {
+  background: #206e60;
+  color: white;
+}
+.loft-scale {
+  width: 36px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 690;
+  font-variant-numeric: tabular-nums;
+}
+.loft-pop:not([hidden]):not(:empty) {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  background: #fffdf8;
+  border: 1px solid #69444b;
+  border-radius: 14px;
+  box-shadow:
+    0 4px 12px #5f454535,
+    0 2px #86545444;
+  z-index: 5;
+}
+.loft-pop::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 6px);
+  bottom: -7px;
+  background: inherit;
+  width: 11px;
+  height: 11px;
+  border-right: 1px solid #69444b;
+  border-bottom: 1px solid #69444b;
+  transform: rotate(45deg);
+}
+.loft-pop button {
+  font-size: 13px;
+  font-weight: 700;
+  padding: 8px 10px;
+  gap: 5px;
+  color: #50374a;
+  white-space: nowrap;
+}
+.loft-pop button:first-child {
+  background: #216d5c;
+  color: white;
+  border-radius: 10px;
+}
+.loft-pop button:hover {
+  background: #ad442d;
+  color: white;
+}
+.loft-pop svg.lucide {
+  width: 16px;
+  height: 16px;
+}
+.loft-station.close .loft-mood {
+  visibility: hidden;
+}
+.loft-station.close .loft-mood.mini .mood-rest {
+  visibility: hidden;
+}
+@container (max-width:480px) {
+  .loft-camera {
+    right: 8px;
+    bottom: 8px;
+  }
+  .loft-camera button {
+    width: 28px;
+  }
+  .loft-scale {
+    display: none;
+  }
+}
+
+.loft-pop kbd {
+  padding: 0 4px;
+  border-radius: 4px;
+  border: 1px solid #94697169;
+  color: inherit;
+  font: 600 11px/15px system-ui;
+}
+.loft-pop button:last-child {
+  padding-inline: 7px;
+}
+.loft-desk.yielding .loft-plate {
+  top: 53%;
+}
+.loft-desk.yielding:hover .loft-plate {
+  top: 87%;
+}

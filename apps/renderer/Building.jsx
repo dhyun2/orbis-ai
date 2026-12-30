@@ -1,0 +1,218 @@
+import { useState } from 'react';
+import { usableSeat } from '@studio/contracts';
+import { ArrowLeftRight, Building2, Check, Plus, UserRoundPlus } from 'lucide-react';
+import { Avatar, LookPicker } from '@studio/office';
+import { Form } from './ui.jsx';
+
+export function placement(p, id) {
+  const floor = p.floors.find((f) => f.seats.includes(id));
+  return (
+    floor && {
+      floor,
+      index: floor.seats.indexOf(id),
+      label:
+        p.floors.indexOf(floor) +
+        1 +
+        'F ' +
+        floor.name +
+        ' · ' +
+        floor.rooms[Math.floor(floor.seats.indexOf(id) / 3)].name +
+        ' ' +
+        (floor.seats.indexOf(id) + 1) +
+        '번',
+    }
+  );
+}
+export function FloorForm({ p, act, busy, visit, floorId }) {
+  const floor = p.floors.find((f) => f.id === floorId);
+  return (
+    <Form
+      className="form"
+      submit={(d) =>
+        act(floor ? 'renameFloor' : 'floor', { floorId, name: d.name }, (r) => visit(r.id))
+      }
+    >
+      <label>
+        사무실 이름
+        <input
+          name="name"
+          autoFocus
+          maxLength={20}
+          required
+          defaultValue={floor?.name}
+          placeholder="예시 · 게임 기획실"
+        />
+      </label>
+      {!floor && (
+        <p className="note">
+          새 층에 책상 12개가 생깁니다. 빈자리를 클릭해 다른 층의 직원을 옮기거나 새 직군을 등록하세요.
+        </p>
+      )}
+      <button className="primary" disabled={busy}>
+        <Building2 />
+        {floor ? '이름 저장' : p.floors.length + 1 + '층 열기'}
+      </button>
+    </Form>
+  );
+}
+export function SeatForm({ p, act, busy, open, visit, show, roleId, floorId, index }) {
+  const [dest, setDest] = useState(floorId || placement(p, roleId)?.floor.id || p.floors[0].id);
+  const [id, choose] = useState(roleId || '');
+  const floor = p.floors.find((f) => f.id === dest);
+  const [target, setTarget] = useState(usableSeat(floor, index) ? index : -1);
+  const origin = id && placement(p, id);
+  const [section, setSection] = useState(target >= 0 ? Math.floor(target / 3) : -1);
+  const subset = section >= 0;
+  const occupant = floor.seats[target];
+  const who = (rid) => p.roles.find((r) => r.id === rid);
+  const same = id === occupant;
+  return (
+    <div className="form">
+      <label>
+        옮길 직원
+        <select value={id} onChange={(e) => choose(e.target.value)}>
+          <option value="">직원 선택</option>
+          {p.roles.map((r) => (
+            <option key={r.id} value={r.id}>
+              {r.name}　·　{placement(p, r.id)?.label}
+            </option>
+          ))}
+        </select>
+      </label>
+      <div className="seat-destination">
+        <label>
+          배치할 사무실
+          <select
+            value={dest}
+            onChange={(e) => {
+              setDest(e.target.value);
+              setSection(-1);
+              setTarget(-1);
+            }}
+          >
+            {p.floors.map((f, i) => (
+              <option key={f.id} value={f.id}>
+                {i + 1}F　{f.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
+          방 선택
+          <select
+            value={section}
+            onChange={(e) => {
+              setSection(Number(e.target.value));
+              setTarget(-1);
+            }}
+          >
+            <option value={-1}>모든 방</option>
+            {floor.rooms.map(
+              (r, i) =>
+                !r.removed && (
+                  <option value={i} key={i}>
+                    {r.name}　·　{i * 3 + 1}~{i * 3 + 3}번
+                  </option>
+                ),
+            )}
+          </select>
+        </label>
+      </div>
+      <div className={'desks-mini' + (subset ? ' room-only' : '')}>
+        {floor.seats.map((rid, i) => {
+          if (!usableSeat(floor, i) || (subset && Math.floor(i / 3) !== section)) return null;
+          const role = who(rid);
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={i === target}
+              onClick={() => setTarget(i)}
+              title={floor.rooms[Math.floor(i / 3)].name + ' · ' + (role?.name || '빈자리')}
+            >
+              <small>{i + 1}</small>
+              {role ? <Avatar id={rid} look={role.look} size={36} /> : <Plus />}
+              <span>{role?.name || '빈자리'}</span>
+            </button>
+          );
+        })}
+      </div>
+      <div className="seat-notice">
+        {floor.rooms.every((r) => r.removed) ? (
+          '이 층은 공용 공간이에요. 꾸미기에서 방을 복원하거나 다른 층을 선택하세요.'
+        ) : target < 0 ? (
+          '옮길 자리를 선택하세요.'
+        ) : same ? (
+          '현재 앉아 있는 자리입니다.'
+        ) : !id ? (
+          floor.name + ' ' + (target + 1) + '번에 앉을 직원을 선택하세요.'
+        ) : (
+          <>
+            {who(id).name} · {origin.label} → {floor.name} {target + 1}번
+            {occupant && <div>{who(occupant).name} 직원과 자리를 맞바꿉니다.</div>}
+          </>
+        )}
+      </div>
+      <button
+        className="primary"
+        disabled={busy || !id || same || target < 0}
+        onClick={() =>
+          act('seat', { roleId: id, floorId: dest, index: target, occupant }, () => {
+            visit(dest);
+            show('자리를 배치했습니다.');
+          })
+        }
+      >
+        <ArrowLeftRight />
+        {occupant ? '자리 맞바꾸기' : '선택한 자리로 이동'}
+      </button>
+      {target >= 0 && !occupant && (
+        <button
+          className="secondary"
+          onClick={() => open('role', { seat: { floorId: dest, index: target } })}
+        >
+          <UserRoundPlus />이 자리에 새 직원 등록
+        </button>
+      )}
+    </div>
+  );
+}
+export function Wardrobe({ p, role, act, busy, person }) {
+  const [look, set] = useState(role.look);
+  return (
+    <div className="form">
+      <LookPicker look={look} roles={p.roles} onChange={set} />
+      <button
+        className="primary"
+        disabled={busy}
+        onClick={() => act('look', { roleId: role.id, look }, () => person(role.id))}
+      >
+        <Check />
+        캐릭터 저장
+      </button>
+    </div>
+  );
+}
+
+export function Lift({ p, floorId, visit, open }) {
+  return (
+    <div className="form">
+      {p.floors.map((f, i) => (
+        <button className="project-row" key={f.id} onClick={() => visit(f.id)}>
+          <b>{i + 1}F</b>
+          <span>
+            {f.name}
+            <small>
+              {f.seats.filter(Boolean).length}명 · 빈자리{' '}
+              {f.seats.filter((x, i) => !x && usableSeat(f, i)).length}개
+            </small>
+          </span>
+          {floorId === f.id && <Check />}
+        </button>
+      ))}
+      <button className="secondary" onClick={() => open('floor')}>
+        <Plus />층 추가
+      </button>
+    </div>
+  );
+}

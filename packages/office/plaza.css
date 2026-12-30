@@ -1,0 +1,348 @@
+.view-plaza .campus.plaza {
+  background: #99d6db;
+  touch-action: none;
+}
+.plaza .campus-track {
+  inset: auto;
+  top: 0;
+  left: 0;
+  width: calc(var(--length) * var(--unit));
+  height: calc(752 * var(--unit));
+  box-shadow:
+    0 -3px #293e51,
+    0 -6px #ffe5ba,
+    0 -9px #746060,
+    0 3px #293e51,
+    0 6px #e3b280,
+    0 10px #55414d,
+    0 14px 0 #4150695e,
+    0 0 0 3px #483645;
+}
+.plaza canvas {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.plaza .plaza-sky {
+  width: 100%;
+  height: 100%;
+  position: absolute;
+  inset: 0;
+  object-fit: fill;
+}
+.plaza .campus-scene {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  font-size: var(--unit);
+  cursor: grab;
+}
+.plaza.panning .campus-scene {
+  cursor: grabbing;
+}
+.plaza .campus-scene:before {
+  display: none;
+}
+.plaza .company-sign,
+.plaza .company-aisle {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: #153c42;
+  color: #fffbe9;
+  line-height: 1;
+  font-size: inherit;
+  border: 1px solid #efffc9;
+  box-shadow:
+    0 0 0 2px #25374a,
+    0 4px 0 #17294170;
+  padding: 6px 10px;
+  white-space: nowrap;
+  border-radius: 6px;
+}
+.plaza .company-sign.publisher {
+  background: #67403e;
+  border-color: #ffdfae;
+}
+.plaza .company-sign strong {
+  font-size: clamp(12px, 1.13vw, 17px);
+  max-width: min(20vw, 230px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.plaza .company-sign span,
+.plaza .company-aisle em {
+  font-size: 11px;
+  color: #b7f7e4;
+}
+.plaza .company-sign.publisher span {
+  color: #ffddbe;
+}
+.plaza .company-sign[aria-pressed='true'] {
+  outline: 2px solid #fff5bf;
+  outline-offset: 2px;
+}
+.plaza .company-sign svg.lucide {
+  width: 15px;
+  height: 15px;
+}
+.plaza .company-sign:hover {
+  background: #214f65;
+  color: #fff;
+}
+.plaza .company-aisle {
+  color: #72533d;
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  gap: 7px;
+  padding: 5px 8px;
+  max-width: 26vw;
+}
+.plaza .company-aisle b {
+  font-size: 14px;
+  border: 2px solid #967456;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+.plaza .company-aisle span {
+  font-size: clamp(11px, 1vw, 15px);
+  font-weight: 760;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.plaza .company-aisle em {
+  background: #16675b;
+  font-style: normal;
+  border-radius: 4px;
+  padding: 4px;
+}
+.plaza .company-aisle:hover {
+  background: #fffcdbab;
+}
+.plaza .room-sign span {
+  background: #fffae7e8;
+  color: #454352;
+  font-size: clamp(10px, 0.88vw, 13px);
+  border: 1px solid #80685d9c;
+  box-shadow: 0 1px 0 #6c575b78;
+  padding: 2px 7px;
+  max-width: calc(var(--unit) * 94);
+  font-weight: 650;
+}
+.plaza .room-sign:hover span {
+  background: white;
+  color: #0f5e58;
+}
+.plaza .campus-desk {
+  width: 90em;
+  height: 73em;
+  margin-top: -9em;
+}
+.plaza .campus-desk .campus-animal {
+  width: 38em;
+  height: 38em;
+  left: 50%;
+  margin-left: -19em;
+  top: 0;
+  clip-path: inset(0 0 4em 0);
+}
+.plaza .campus-desk .plaque {
+  top: 85%;
+  padding: 1px 5px;
+  line-height: 1.4;
+  border-radius: 4px;
+  font-size: clamp(10px, 0.83vw, 12px);
+  max-width: calc(var(--unit) * 119);
+  background: #29273aec;
+}
+.plaza .campus-desk[aria-pressed='true'] .plaque,
+.plaza .campus-desk:hover .plaque {
+  background: #11665c;
+}
+.plaza .campus-desk.vacant .plaque {
+  display: none;
+  background: #fffbea;
+  color: #604634;
+}
+.plaza .campus-desk.vacant:is(:hover, :focus-visible) .plaque {
+  display: flex;
+}
+.plaza .campus-desk .desk-signal {
+  bottom: 81%;
+  left: 77%;
+  padding: 0 4px;
+  font-size: 10px;
+  line-height: 15px;
+  border-radius: 4px;
+}
+.plaza .campus-me {
+  width: 42em;
+  height: 42em;
+  z-index: 3;
+}
+.plaza .campus-me b {
+  top: -14px;
+}
+.plaza .campus-meet {
+  height: 101em;
+  width: 148em;
+}
+.plaza .campus-meet span {
+  font-size: clamp(10px, 0.95vw, 13px);
+  top: -47%;
+  font-weight: 600;
+  padding: 3px 7px;
+}
+.plaza .campus-lift span {
+  top: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 11px;
+}
+.plaza .station-card.above {
+  top: clamp(297px, calc(var(--map-y) + var(--unit) * var(--spot)), 100% - 40px) !important;
+}
+.plaza .station-card.below {
+  top: clamp(40px, calc(var(--map-y) + var(--unit) * var(--spot)), 100% - 250px) !important;
+}
+.plaza .plaza-tools {
+  position: absolute;
+  z-index: 4;
+  left: 14px;
+  bottom: 17px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 3px;
+  background: #fffcf2f5;
+  box-shadow:
+    0 2px 0 #33274955,
+    0 4px 14px #261f502a;
+  border: 1px solid #45315361;
+  border-radius: 12px;
+  color: #253645;
+}
+.plaza-tools button {
+  border-radius: 7px;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  justify-content: center;
+  width: 29px;
+  height: 30px;
+  padding: 0;
+}
+.plaza-tools button:hover {
+  background: #def1e5;
+  color: #12584e;
+}
+.plaza-tools button svg.lucide {
+  height: 15px;
+  width: 15px;
+}
+.plaza-tools .view-all {
+  width: 59px;
+  font-size: 11px;
+  font-weight: 680;
+  font-variant-numeric: tabular-nums;
+}
+.plaza-tools button:nth-child(4) {
+  border-left: 1px solid #dcd7cc;
+}
+.view-plaza .my-badge {
+  display: none;
+}
+@container (max-width:1070px) {
+  .plaza .plaza-tools {
+    bottom: 82px;
+    left: 10px;
+  }
+}
+.plaza[data-compact='true'] .company-sign {
+  padding: 4px 6px;
+  gap: 5px;
+}
+.plaza[data-compact='true'] .campus-desk .plaque {
+  font-size: 10px;
+  padding: 0 3px;
+}
+.plaza[data-compact='true'] .room-sign span {
+  padding: 1px 3px;
+}
+.plaza[data-compact='true'] .desk-signal {
+  display: none;
+}
+.plaza[data-tiny='true']
+  :is(.room-sign, .company-aisle, .plaque, .campus-me b, .campus-lift, .campus-meet span) {
+  display: none;
+}
+.plaza[data-tiny='true'] .company-sign :is(span, svg) {
+  display: none;
+}
+.plaza[data-tiny='true'] .company-sign strong {
+  max-width: calc(320 * var(--unit));
+  font-size: 11px;
+}
+
+@container (max-width:870px) {
+  .plaza .plaza-tools {
+    left: 8px;
+    bottom: 73px;
+    padding: 2px;
+  }
+  .plaza-tools button {
+    height: 26px;
+    width: 27px;
+  }
+  .plaza-tools .view-all {
+    width: 55px;
+  }
+  .plaza-tools button svg.lucide {
+    width: 14px;
+    height: 14px;
+  }
+}
+.plaza .campus-desk .desk-signal.idle {
+  bottom: 100%;
+  left: 50%;
+  padding: 1px 6px;
+  pointer-events: none;
+  animation-duration: 25s;
+}
+.plaza-spark {
+  position: absolute;
+  width: 3em;
+  height: 3em;
+  pointer-events: none;
+  background: #fffdeb;
+  box-shadow:
+    -3em 0 #fffdeb,
+    3em 0 #fffdeb,
+    0 -3em #fffdeb,
+    0 3em #fffdeb,
+    -22em 32em #fbffe6,
+    29em 59em #f7fffa,
+    -39em 53em #fff;
+  animation: glimmer 2s steps(3) infinite alternate;
+}
+@keyframes glimmer {
+  0%,
+  20% {
+    opacity: 0;
+    translate: 0 2em;
+  }
+  65%,
+  100% {
+    opacity: 1;
+    translate: 0 -1em;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .plaza-spark {
+    animation: none;
+  }
+}

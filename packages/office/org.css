@@ -1,0 +1,173 @@
+.ais-org {
+  flex: 1 1 0;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 144px;
+  color: #435572;
+  font-size: 13px;
+}
+.ais-org-head,
+.ais-org-row,
+.ais-org-children > li {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+}
+.ais-org-head {
+  padding: 14px 3px 9px 9px;
+  justify-content: space-between;
+  color: #68778f;
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+.ais-org-head strong {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 650;
+  color: #334361;
+}
+.ais-org ul {
+  margin: 0;
+  list-style: none;
+  padding: 0;
+}
+.ais-org .ais-org-list {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  padding: 3px 11px 9px 0;
+  overscroll-behavior-y: contain;
+}
+.ais-org-row {
+  min-height: 38px;
+  border-radius: 8px;
+  gap: 1px;
+}
+.ais-org-row:hover,
+.ais-org-row:focus-within,
+.ais-org-children .ais-org-profile:hover {
+  background: #f2f6fd;
+}
+.ais-org button {
+  min-width: 0;
+  min-height: 30px;
+  border-radius: 6px;
+  line-height: 1.4;
+}
+.ais-org button:focus-visible {
+  outline: 2px solid #426be1;
+  outline-offset: -2px;
+}
+.ais-org .ais-org-add,
+.ais-org .ais-org-toggle {
+  flex: 0 0 22px;
+  color: #7787a1;
+}
+.ais-org .ais-org-add {
+  color: #627492;
+  min-height: 24px;
+}
+.ais-org-head .ais-org-add {
+  flex-basis: 28px;
+  height: 28px;
+  border: 1px solid #dce3f2;
+  background: #f7faff;
+  color: #3158d7;
+}
+.ais-org .ais-org-add:hover,
+.ais-org .ais-org-toggle:hover {
+  background: #dfe9ff;
+  color: #2552c6;
+}
+.ais-org svg.lucide {
+  width: 15px;
+  height: 15px;
+  stroke-width: 2px;
+}
+.ais-org-toggle[aria-expanded='true'] svg {
+  transform: rotate(90deg);
+}
+.ais-org .ais-org-profile {
+  display: flex;
+  flex: 1;
+  gap: 7px;
+  justify-content: flex-start;
+  padding: 3px 0;
+  font-size: 13px;
+  font-weight: 550;
+}
+.ais-org-face {
+  position: relative;
+  flex: none;
+  display: flex;
+}
+.ais-org-face i {
+  position: absolute;
+  right: -2px;
+  bottom: -1px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  width: 11px;
+  height: 11px;
+}
+.ais-org-face i.active {
+  background: #14a77a;
+}
+.ais-org-face i.waiting {
+  background: #f29c42;
+}
+.ais-org .ais-org-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ais-org-count {
+  flex: none;
+  border-radius: 6px;
+  padding: 1px 4px;
+  font:
+    600 11px/15px system-ui,
+    sans-serif;
+  color: #637392;
+  background: #ebf0f7;
+}
+.ais-org-count.active {
+  color: #007954;
+  background: #d6faed;
+}
+.ais-org-count.waiting {
+  color: #97601c;
+  background: #fff0ce;
+}
+.ais-org .ais-org-children {
+  margin: 1px 0 6px 35px;
+  padding-left: 12px;
+  border-left: 1px solid #d9e2f1;
+}
+.ais-org-children > li {
+  position: relative;
+  min-height: 32px;
+}
+.ais-org-children > li::before {
+  content: '';
+  position: absolute;
+  width: 8px;
+  left: -12px;
+  border-top: 1px solid #d9e2f1;
+}
+.ais-org-children .ais-org-profile,
+.ais-org .ais-org-first {
+  font-size: 12px;
+  font-weight: 500;
+  padding: 3px;
+}
+.ais-org .ais-org-first {
+  color: #385bc7;
+  gap: 3px;
+}
+.ais-org .ais-org-first:hover {
+  background: #edf2ff;
+}

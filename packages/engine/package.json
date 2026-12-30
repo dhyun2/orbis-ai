@@ -1,0 +1,14 @@
+{
+  "name": "@studio/engine",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./studio.mjs"
+  },
+  "dependencies": {
+    "@studio/agents": "1.0.0",
+    "@studio/contracts": "1.0.0",
+    "@studio/workspace": "1.0.0"
+  }
+}

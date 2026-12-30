@@ -1,0 +1,12 @@
+{
+  "name": "@studio/agents",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./index.mjs"
+  },
+  "dependencies": {
+    "smol-toml": "^1.9.1"
+  }
+}
