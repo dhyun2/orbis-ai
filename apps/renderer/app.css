@@ -1221,3 +1221,42 @@ article ol {
     white-space: nowrap;
   }
 }
+
+.vitals {
+  margin-top: 16px;
+}
+.vitals summary {
+  cursor: pointer;
+  font-weight: 700;
+}
+.vitals dl {
+  font-variant-numeric: tabular-nums;
+}
+.vitals dl div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.vitals dd {
+  margin: 0;
+}
+.vitals small {
+  color: var(--muted);
+  margin-left: 6px;
+}
+.page-pending {
+  padding: 28px;
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0s !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}

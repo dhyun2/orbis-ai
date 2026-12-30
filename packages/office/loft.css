@@ -473,3 +473,95 @@
 .loft-desk.yielding:hover .loft-plate {
   top: 87%;
 }
+
+.loft .loft-sign.loft-live {
+  background: #184e4e;
+  border-color: #ffdf83;
+  z-index: 5;
+  border-radius: 10px;
+  padding: 6px 10px;
+}
+.loft .loft-live small {
+  max-width: min(19vw, 140px);
+  font-size: 0.88em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #ffe699;
+}
+.loft .loft-live::after,
+.loft-station[data-away='true'] .loft-mood {
+  display: none;
+}
+.loft-station[data-away='true'] .loft-plate {
+  background: #ceeee0;
+  color: #215653;
+  border-color: #618d86;
+}
+.loft .loft-attendee {
+  left: -150%;
+  top: -150%;
+  z-index: 4;
+  position: absolute;
+  width: calc(1.5 * var(--desk-unit));
+  height: calc(2.1 * var(--desk-unit));
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 46%;
+  background: transparent;
+  cursor: pointer;
+}
+.loft .loft-attendee:is(:hover, :focus-visible) {
+  box-shadow: 0 0 0 2px #fff6b2;
+  background: #fffabc24;
+}
+.loft .loft-attendee[data-speaking='true']::after {
+  content: '';
+  position: absolute;
+  inset: 4% 0 0;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 2px #ffef8c,
+    0 0 9px #ffce57;
+  pointer-events: none;
+}
+.loft .loft-attendee span {
+  z-index: 1;
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  top: -12px;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 20px;
+  padding: 0 6px;
+  background: #164749;
+  border-radius: 11px;
+  border: 1px solid #fff4a6;
+}
+.loft .loft-attendee i {
+  display: block;
+  height: 8px;
+  width: 3px;
+  background: #ffed9d;
+  border-radius: 3px;
+}
+.loft .loft-attendee i:nth-child(2) {
+  height: 13px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .loft .loft-attendee i {
+    animation: loft-voice 530ms ease-in-out infinite alternate;
+  }
+  .loft .loft-attendee i:nth-child(2) {
+    animation-delay: -0.28s;
+  }
+  .loft .loft-attendee i:nth-child(3) {
+    animation-delay: -0.12s;
+  }
+}
+@keyframes loft-voice {
+  to {
+    transform: scaleY(0.38);
+  }
+}

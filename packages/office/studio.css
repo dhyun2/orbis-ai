@@ -500,3 +500,46 @@
     transform: translateY(-3px);
   }
 }
+
+.office-loading {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  inset: 0;
+  font-weight: 600;
+  font-size: 14px;
+  background: #d9eddf;
+  color: #285b58;
+}
+
+.ais-office .ais-meeting.ais-occupied {
+  height: 29%;
+  width: 11%;
+  top: 7.8%;
+}
+.ais-occupied > span {
+  font-size: clamp(10px, 1.18cqw, 18px);
+  padding: 0.25cqw 0.5cqw;
+}
+.ais-pixel-attendees {
+  position: absolute;
+  inset: 30% 0 3%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 0.22cqw;
+  background: #52374bde;
+  border: 1px solid #fff0ba;
+  border-radius: 0.85cqw;
+}
+.ais-pixel-attendees > i {
+  width: 3.12cqw;
+  height: 3.12cqw;
+  border-radius: 32%;
+  line-height: 0;
+}
+.ais-pixel-attendees > .speaker {
+  background: #c3ffdf;
+  box-shadow: 0 0 0 2px #51e5b9;
+}

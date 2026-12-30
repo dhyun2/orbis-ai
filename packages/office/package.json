@@ -1,16 +1,17 @@
 {
   "name": "@studio/office",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./Studio.jsx",
-    "./tree": "./OrgTree.jsx"
+    ".": "./Studio.tsx",
+    "./tree": "./OrgTree.tsx",
+    "./interiors": "./Atelier.ts"
   },
   "dependencies": {
-    "@studio/contracts": "1.0.0",
+    "@studio/contracts": "1.1.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
-    "three": "0.180.0"
+    "three": "0.188.0"
   }
 }

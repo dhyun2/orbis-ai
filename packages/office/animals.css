@@ -138,3 +138,85 @@
     grid-column: 1 / -1;
   }
 }
+
+/* The pose follows distance in the room. There is no animation clock to keep
+   running after a character stops. SVG lengths here are local sprite pixels. */
+.gait-motion,
+.gait-back {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-stride] .gait-rest,
+  [data-heading='up'] .gait-front {
+    display: none;
+  }
+  [data-stride] .gait-motion,
+  [data-heading='up'] .gait-back {
+    display: inline;
+  }
+  [data-heading='left'] .ais-walker {
+    transform: scaleX(-1);
+  }
+  [data-heading='left'],
+  [data-heading='right'] {
+    --gait-side: 1;
+  }
+  [data-stride='0'] {
+    --gait-travel: 2px;
+    --gait-swing: 28deg;
+  }
+  [data-stride='1'],
+  [data-stride='7'] {
+    --gait-travel: 1px;
+    --gait-swing: 18deg;
+  }
+  [data-stride='3'],
+  [data-stride='5'] {
+    --gait-travel: -1px;
+    --gait-swing: -18deg;
+  }
+  [data-stride='4'] {
+    --gait-travel: -2px;
+    --gait-swing: -28deg;
+  }
+  [data-stride='1'],
+  [data-stride='3'] {
+    --gait-right: -2px;
+  }
+  [data-stride='5'],
+  [data-stride='7'] {
+    --gait-left: -2px;
+  }
+  [data-stride='2'] {
+    --gait-right: -3px;
+    --gait-rise: -1px;
+  }
+  [data-stride='6'] {
+    --gait-left: -3px;
+    --gait-rise: -1px;
+  }
+  .gait-foot-left {
+    transform: translate(calc(var(--gait-travel, 0px) * var(--gait-side, 0)), var(--gait-left, 0px));
+  }
+  .gait-foot-right {
+    transform: translate(
+      calc(-1 * var(--gait-travel, 0px) * var(--gait-side, 0)),
+      var(--gait-right, 0px)
+    );
+  }
+  .gait-arm-left {
+    transform: translateY(var(--gait-right, 0px)) rotate(var(--gait-swing, 0deg));
+  }
+  .gait-arm-right {
+    transform: translateY(var(--gait-left, 0px)) rotate(calc(-1 * var(--gait-swing, 0deg)));
+  }
+  .gait-coat {
+    transform: translateY(var(--gait-rise, 0px));
+  }
+  .gait-head {
+    transform: translate(calc(var(--gait-side, 0) * 1px), var(--gait-rise, 0px));
+  }
+  .gait-tail {
+    transform: translateY(calc(-1 * var(--gait-travel, 0px)));
+  }
+}

@@ -1,28 +1,35 @@
 {
   "name": "ai-studio-local",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
-    "build": "node scripts/build.mjs",
+    "build": "node scripts/build.ts",
     "start": "npm run build && electron .",
-    "test": "node --test test/*.test.mjs",
-    "lint": "oxlint apps packages scripts test && node scripts/layers.mjs",
+    "test": "node --test test/*.test.ts",
+    "lint": "oxlint apps packages scripts test && node scripts/layers.ts",
     "format": "oxfmt --write apps packages scripts test",
-    "check": "npm run lint && npm test && npm run build",
-    "package": "npm run check && node scripts/package.mjs"
+    "check": "npm run typecheck && npm run lint && npm test && npm run build",
+    "package": "npm run check && node scripts/package.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "measure": "node scripts/measure.ts"
   },
   "devDependencies": {
     "@electron/packager": "^20.3.1",
-    "electron": "45.5.0",
+    "electron": "45.8.3",
     "esbuild": "^0.28.2",
     "oxc-parser": "^0.165.1",
     "oxfmt": "^0.85.0",
     "oxlint": "^1.100.0",
-    "playwright-core": "^1.66.1"
+    "playwright-core": "^1.66.1",
+    "typescript": "~7.1.2",
+    "@types/node": "^24.0.0",
+    "@types/three": "0.188.0",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0"
   },
   "productName": "AI Studio",
   "main": "dist/main.mjs",

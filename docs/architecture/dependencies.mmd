@@ -1,0 +1,14 @@
+flowchart LR
+  subgraph UI["격리된 렌더러"]
+    R["apps/renderer"] --> C["collaboration"]
+    R --> O["office"]
+    C --> O
+  end
+  subgraph Main["Electron 메인 프로세스"]
+    D["apps/desktop"] --> E["engine"]
+    D --> W["workspace"]
+    E --> W
+    E --> A["agents"]
+  end
+  R -. "IPC 명령과 변경 알림" .-> D
+  R & C & O & D & E & A & W --> K["contracts"]

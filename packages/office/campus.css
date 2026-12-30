@@ -207,17 +207,6 @@
   transform: translateX(-50%);
   box-shadow: 0 0 0 1.5px #fff9;
 }
-.campus-me .ais-avatar {
-  transform: scaleX(var(--face, 1));
-}
-.campus-me.walking .ais-avatar {
-  animation: hop 0.22s steps(2) infinite alternate;
-}
-@keyframes hop {
-  to {
-    translate: 0 -2em;
-  }
-}
 .campus-me b {
   bottom: 100%;
   background: #5d47b8;

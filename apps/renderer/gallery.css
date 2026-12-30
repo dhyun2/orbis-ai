@@ -1,0 +1,78 @@
+.gallery,
+.gallery-grid,
+.gallery-panels {
+  display: grid;
+  gap: 12px;
+  min-height: 0;
+}
+.gallery {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 16px;
+}
+.gallery-grid {
+  grid-template-columns: repeat(auto-fill, minmax(min(200px, 100%), 1fr));
+}
+.gallery-card {
+  position: relative;
+  padding: 8px;
+}
+.gallery-card:hover,
+.gallery-card:has(:checked) {
+  box-shadow: 0 0 0 2px var(--blue);
+}
+.gallery-card label {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  padding: 5px;
+  background: #fffe;
+  border-radius: 8px;
+  font-size: 12px;
+  cursor: pointer;
+}
+.gallery-open {
+  width: 100%;
+  cursor: zoom-in;
+}
+.gallery-thumb {
+  width: 100%;
+  display: grid;
+  grid-template: minmax(0, 1fr)/minmax(0, 1fr);
+  place-items: center;
+  aspect-ratio: 4/3;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  min-height: 0;
+}
+.gallery :is(strong, small) {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+dialog.gallery-view {
+  width: 96vw;
+}
+.gallery-panels {
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.gallery-panel {
+  grid-template-rows: minmax(0, 1fr) auto;
+  min-height: 0;
+  margin: 0;
+}
+.gallery-panel figcaption {
+  max-height: 24vh;
+  overflow: auto;
+}
+.gallery-view button[aria-disabled='true'] {
+  opacity: 0.45;
+  cursor: default;
+}

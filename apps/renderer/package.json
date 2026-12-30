@@ -1,18 +1,20 @@
 {
   "name": "@studio/renderer",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "exports": {
-    ".": "./app.jsx"
+    ".": "./app.tsx"
   },
   "dependencies": {
-    "@studio/collaboration": "1.0.0",
-    "@studio/contracts": "1.0.0",
-    "@studio/office": "1.0.0",
+    "@studio/collaboration": "1.1.0",
+    "@studio/contracts": "1.1.0",
+    "@studio/office": "1.1.0",
     "lucide-react": "^1.96.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "react-markdown": "^10.1.0"
+    "react-markdown": "^10.1.0",
+    "web-vitals": "^6.2.3",
+    "zustand": "^5.1.1"
   }
 }

@@ -1,5 +1,9 @@
 .view-plaza .campus.plaza {
-  background: #99d6db;
+  background-color: #273947;
+  background-image:
+    linear-gradient(90deg, #1c304020 1px, transparent 1px),
+    linear-gradient(#1c304020 1px, transparent 1px);
+  background-size: 32px 32px;
   touch-action: none;
 }
 .plaza .campus-track {
@@ -9,27 +13,14 @@
   width: calc(var(--length) * var(--unit));
   height: calc(752 * var(--unit));
   box-shadow:
-    0 -3px #293e51,
-    0 -6px #ffe5ba,
-    0 -9px #746060,
-    0 3px #293e51,
-    0 6px #e3b280,
-    0 10px #55414d,
-    0 14px 0 #4150695e,
-    0 0 0 3px #483645;
+    0 0 0 3px #152d39,
+    0 8px 22px #0b172e77;
 }
 .plaza canvas {
   inset: 0;
   width: 100%;
   height: 100%;
   pointer-events: none;
-}
-.plaza .plaza-sky {
-  width: 100%;
-  height: 100%;
-  position: absolute;
-  inset: 0;
-  object-fit: fill;
 }
 .plaza .campus-scene {
   inset: 0;
@@ -95,8 +86,8 @@
   color: #fff;
 }
 .plaza .company-aisle {
-  color: #72533d;
-  background: transparent;
+  color: #fff8de;
+  background: #244e49;
   border: 0;
   box-shadow: none;
   gap: 7px;
@@ -105,7 +96,7 @@
 }
 .plaza .company-aisle b {
   font-size: 14px;
-  border: 2px solid #967456;
+  border: 2px solid #f5e6bd;
   padding: 2px 4px;
   border-radius: 4px;
 }
@@ -122,12 +113,12 @@
   padding: 4px;
 }
 .plaza .company-aisle:hover {
-  background: #fffcdbab;
+  background: #144439;
 }
 .plaza .room-sign span {
   background: #fffae7e8;
   color: #454352;
-  font-size: clamp(10px, 0.88vw, 13px);
+  font-size: 12px;
   border: 1px solid #80685d9c;
   box-shadow: 0 1px 0 #6c575b78;
   padding: 2px 7px;
@@ -153,12 +144,13 @@
 }
 .plaza .campus-desk .plaque {
   top: 85%;
-  padding: 1px 5px;
+  padding: 2px 7px;
   line-height: 1.4;
   border-radius: 4px;
-  font-size: clamp(10px, 0.83vw, 12px);
+  font-size: 12px;
+  font-weight: 650;
   max-width: calc(var(--unit) * 119);
-  background: #29273aec;
+  background: #263743;
 }
 .plaza .campus-desk[aria-pressed='true'] .plaque,
 .plaza .campus-desk:hover .plaque {
@@ -193,7 +185,7 @@
   width: 148em;
 }
 .plaza .campus-meet span {
-  font-size: clamp(10px, 0.95vw, 13px);
+  font-size: 12px;
   top: -47%;
   font-weight: 600;
   padding: 3px 7px;
@@ -256,7 +248,7 @@
 .view-plaza .my-badge {
   display: none;
 }
-@container (max-width:1070px) {
+@container (max-width:850px) {
   .plaza .plaza-tools {
     bottom: 82px;
     left: 10px;
@@ -312,37 +304,4 @@
   padding: 1px 6px;
   pointer-events: none;
   animation-duration: 25s;
-}
-.plaza-spark {
-  position: absolute;
-  width: 3em;
-  height: 3em;
-  pointer-events: none;
-  background: #fffdeb;
-  box-shadow:
-    -3em 0 #fffdeb,
-    3em 0 #fffdeb,
-    0 -3em #fffdeb,
-    0 3em #fffdeb,
-    -22em 32em #fbffe6,
-    29em 59em #f7fffa,
-    -39em 53em #fff;
-  animation: glimmer 2s steps(3) infinite alternate;
-}
-@keyframes glimmer {
-  0%,
-  20% {
-    opacity: 0;
-    translate: 0 2em;
-  }
-  65%,
-  100% {
-    opacity: 1;
-    translate: 0 -1em;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .plaza-spark {
-    animation: none;
-  }
 }
