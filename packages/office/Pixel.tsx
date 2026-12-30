@@ -1,4 +1,4 @@
-import { ProviderBadge } from './ProviderBadge.tsx';
+import { compactRoleName, ProviderBadge } from './ProviderBadge.tsx';
 import { updateStride, resetStride } from './SpriteStride.ts';
 import { indexActivity } from './Activity.ts';
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -1076,7 +1076,10 @@ export default function Pixel({
                   {occupants.map((person) => (
                     <i key={person.id} className={person.id === speaker ? 'speaker' : undefined}>
                       <Avatar id={person.id} look={person.look} transparent size="100%" />
-                      <ProviderBadge role={person} />
+                      <span className="ais-attendee-label">
+                        <strong>{compactRoleName(person)}</strong>
+                        <ProviderBadge role={person} />
+                      </span>
                     </i>
                   ))}
                 </i>

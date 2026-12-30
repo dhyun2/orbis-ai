@@ -3,7 +3,7 @@ import { Avatar } from './Animals.tsx';
 import { updateStride, resetStride } from './SpriteStride.ts';
 import { meetingPath } from './MeetingPath.ts';
 import type { Point, OfficeRole } from './model.ts';
-import { ProviderBadge } from './ProviderBadge.tsx';
+import { compactRoleName, ProviderBadge, useProvider, providerName } from './ProviderBadge.tsx';
 import './meeting-walk.css';
 
 export interface Attendee {
@@ -112,6 +112,8 @@ function Walker({
     draw(performance.now());
     return () => cancelAnimationFrame(frame);
   }, [home, key, path, plaza, returning]);
+  const name = compactRoleName(role);
+  const config = useProvider(person.projectId, role);
   const label =
     role.name +
     (returning ? ' · 자리로 돌아가는 중' : speaking ? ' · 발언 중 · 회의 보기' : ' · 회의 보기');
@@ -121,13 +123,17 @@ function Walker({
       ref={node}
       className="meeting-walker"
       aria-label={label}
-      title={label}
+      title={label + ' · ' + providerName(config.provider)}
+      data-long={name.length > 2}
       data-speaker={!returning && speaking}
       disabled={returning}
       onClick={() => open(person)}
     >
       <Avatar moving id={role.id} look={role.look} size="100%" transparent />
-      <ProviderBadge role={role} projectId={person.projectId} />
+      <span aria-hidden="true" className="walker-plate">
+        <strong>{name}</strong>
+        <ProviderBadge role={role} projectId={person.projectId} />
+      </span>
       {!returning && speaking && (
         <i aria-hidden="true">
           <b />

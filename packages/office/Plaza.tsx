@@ -1,4 +1,4 @@
-import { ProviderBadge } from './ProviderBadge.tsx';
+import { compactRoleName, ProviderBadge } from './ProviderBadge.tsx';
 import { useMeetingWalk, type Attendee } from './MeetingWalk.tsx';
 import type { LiveTable } from './model.ts';
 import { indexActivity } from './Activity.ts';
@@ -128,7 +128,8 @@ const Desk = memo(function Desk({
           <span className="plaque">
             <span className="desk-name">
               {state && <i />}
-              {role.name}
+              <span className="desk-full">{role.name}</span>
+              <span className="desk-short">{compactRoleName(role)}</span>
             </span>
             <ProviderBadge projectId={suite.projectId} role={role} />
           </span>

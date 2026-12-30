@@ -1,4 +1,4 @@
-import { ProviderBadge } from './ProviderBadge.tsx';
+import { compactRoleName, ProviderBadge } from './ProviderBadge.tsx';
 import { indexActivity } from './Activity.ts';
 import { Mood } from './Mood.tsx';
 import type { LegacyProps, LocationId } from './model.ts';
@@ -152,9 +152,12 @@ export default function Loft({
             title={person.name + ' · 회의 보기'}
             onClick={onMeeting}
           >
-            <ProviderBadge role={person} />
+            <span className="loft-attendee-label" aria-hidden="true">
+              <strong>{compactRoleName(person)}</strong>
+              <ProviderBadge role={person} />
+            </span>
             {speaker === person.id && (
-              <span aria-hidden="true">
+              <span className="loft-voice" aria-hidden="true">
                 <i />
                 <i />
                 <i />

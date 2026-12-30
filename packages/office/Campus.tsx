@@ -159,6 +159,7 @@ export default function Campus({
                 key={index}
                 style={{ ...xy(x, y), '--phase': -(index * 1.82) + 's' } as CSSProperties}
                 className={'campus-desk ' + state + (role ? '' : ' vacant')}
+                title={role?.name}
                 aria-label={role ? role.name + ' 자리' : index + 1 + '번 빈자리'}
                 aria-pressed={selected === index}
                 onClick={() => (away ? onMeeting() : role ? walk(s) : onSeat(index))}

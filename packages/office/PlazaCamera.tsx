@@ -67,6 +67,7 @@ export function usePlazaCamera({ plan, projectId, viewRoom, clear }: PlazaCamera
       root.style.setProperty('--map-x', left + 'px');
       root.style.setProperty('--map-y', top + 'px');
       root.style.setProperty('--unit', scale + 'px');
+      root.dataset.short = scale < 1.23 ? 'true' : 'false';
       root.dataset.compact = scale < 0.68 ? 'true' : 'false';
       root.dataset.tiny = scale < 0.48 ? 'true' : 'false';
       root.dataset.west = String(left < -1);

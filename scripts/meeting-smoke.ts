@@ -92,6 +92,26 @@ try {
   assert.equal(await desk.textContent(), 'Claude');
   assert.equal(await profile.getAttribute('title'), 'Claude · sonnet');
   assert.equal(await page.locator('.plaza .campus-desk .agent-badge').count(), 4);
+  const plates = page.locator('.plaza .campus-desk:not(.vacant) .plaque');
+  const tags = await plates.evaluateAll((nodes) =>
+    nodes.map((node) => {
+      const name = node.querySelector<HTMLElement>('.desk-name')!;
+      const badge = node.querySelector<HTMLElement>('.agent-badge')!;
+      const a = name.getBoundingClientRect(),
+        b = badge.getBoundingClientRect();
+      return {
+        role: name.innerText,
+        provider: badge.dataset.provider,
+        color: getComputedStyle(badge).backgroundColor,
+        adjacent: a.right <= b.left && a.top < b.bottom && b.top < a.bottom,
+        prominent:
+          parseFloat(getComputedStyle(name).fontSize) > parseFloat(getComputedStyle(badge).fontSize),
+      };
+    }),
+  );
+  assert.ok(tags.every((t) => t.role && t.adjacent && t.prominent));
+  assert.equal(new Set(tags.map((t) => t.provider)).size, 2);
+  assert.equal(new Set(tags.map((t) => t.color)).size, 2);
   await shot('floor-idle');
   await page.keyboard.down('d');
   try {
@@ -128,6 +148,18 @@ try {
   const seated = page.locator('.meeting-walker[data-motion=seated]');
   await page.locator('.meeting-walker[data-stride]').first().waitFor();
   assert.equal(await page.locator('.campus-desk .campus-animal').count(), 1);
+  async function names(selector: string) {
+    const labels = page.locator(selector);
+    await labels.nth(2).waitFor();
+    assert.deepEqual((await labels.allInnerTexts()).sort(), ['기획', '개발', '독립 QA'].sort());
+    assert.ok(
+      await labels.evaluateAll((nodes) =>
+        nodes.every((n) => n.clientWidth > 0 && n.scrollWidth <= n.clientWidth + 1),
+      ),
+      selector + ' 이름 잘림',
+    );
+  }
+  await names('.walker-plate strong');
   await shot('floor-walking');
   await seated.nth(2).waitFor();
   await page.locator('.meeting-walker[data-speaker=true]').click();
@@ -140,6 +172,7 @@ try {
   assert.equal(await profile.getAttribute('title'), 'Codex · fixture-model');
   assert.equal(await desk.textContent(), 'Codex');
   assert.equal(await peek.locator('.agent-badge').count(), 3);
+  await names('.walker-plate strong');
   await shot('floor-meeting');
   const tableBox = await page.locator('.campus-meet.is-live').boundingBox();
   const transcript = await peek.boundingBox();
@@ -175,9 +208,13 @@ try {
     if (name === '3D') {
       await page.waitForTimeout(2400);
       assert.equal(await page.locator('.loft-attendee').count(), 3);
+      await names('.loft-attendee-label strong');
       await shot('loft-meeting');
     }
-    if (name === '픽셀') await shot('pixel-meeting');
+    if (name === '픽셀') {
+      await names('.ais-attendee-label strong');
+      await shot('pixel-meeting');
+    }
     await table.click();
     await peek.getByText('개발 발언 준비 중').waitFor();
     await button('회의 보기 닫기').click();

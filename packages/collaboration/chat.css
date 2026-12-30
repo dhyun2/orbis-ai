@@ -572,19 +572,33 @@ button.meet-seat:is(:hover, :focus-visible) {
   align-items: center;
   justify-content: center;
   gap: 4px;
-  top: 94%;
+  /* Leave space below the role for the provider, even at the shortest table height. */
+  top: min(89%, calc(150% - 37px));
   max-width: calc(100% - 5px);
   width: max-content;
   padding: 1px 5px 2px;
-  font-size: 11px;
-  line-height: 1.36;
+  font-size: clamp(11px, 11cqw, 13px);
+  font-weight: 780;
+  line-height: 16px;
   white-space: nowrap;
 }
-.meet-plate span {
+.meet-plate > span:first-child {
+  min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
 }
+.meet-plate .agent-badge[data-provider] {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: 50%;
+  translate: -50% 0;
+}
 .meet-plate b {
+  position: absolute;
+  top: calc(100% + 3px);
+  left: calc(50% + 23px);
+  text-align: center;
+  line-height: 13px;
   min-width: 16px;
   padding: 0 3px;
   color: #fffbee;
@@ -821,18 +835,12 @@ button.meet-seat:focus-visible .meet-plate {
     gap: 6px;
   }
 }
-.meet-plate .agent-badge[data-provider] {
-  padding-inline: 3px;
-}
 .meet-seat {
   container-type: inline-size;
 }
 @container (max-width:112px) {
-  .meet-plate .agent-badge {
-    position: absolute;
-    left: 50%;
-    bottom: calc(100% + 2px);
-    transform: translateX(-50%);
+  .meet-plate {
+    padding-inline: 2px;
   }
   .meet-plate b {
     display: none;

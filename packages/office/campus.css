@@ -104,6 +104,12 @@
   max-width: 10em;
   display: block;
 }
+.campus .campus-desk:not(.vacant) .plaque {
+  display: flex;
+  width: max-content;
+  padding-inline: 5px 3px;
+  font-weight: 720;
+}
 .campus .desk-name {
   display: block;
   overflow: hidden;

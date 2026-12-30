@@ -1,23 +1,36 @@
 .agent-badge[data-provider] {
+  --provider-ink: #007a6b;
   display: inline-flex;
   flex: none;
   width: auto;
-  height: 15px;
-  padding: 0 5px;
-  border-radius: 4px;
+  height: 13px;
+  padding: 0 3px;
+  border-radius: 3px;
   align-items: center;
   justify-content: center;
   white-space: nowrap;
-  background: #daf4ed;
-  color: #125d52;
+  background: var(--provider-ink);
+  color: #fff;
   letter-spacing: 0;
   text-shadow: none;
   font:
-    700 10px/1 system-ui,
+    700 9px/1 system-ui,
     sans-serif;
   vertical-align: middle;
 }
 .agent-badge[data-provider='claude'] {
-  background: #ffeadb;
-  color: #983e18;
+  --provider-ink: #be4a16;
+}
+
+/* Light enamel against the dark map plaques, deep colours on light panels. */
+.campus :is(.plaque, .walker-plate) > .agent-badge {
+  background: #a3f3db;
+  color: #105248;
+  height: 12px;
+  padding-inline: 3px;
+  font-size: 7px;
+}
+.campus :is(.plaque, .walker-plate) > .agent-badge[data-provider='claude'] {
+  background: #ffbc91;
+  color: #732c11;
 }

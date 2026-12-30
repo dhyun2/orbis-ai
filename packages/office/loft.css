@@ -523,19 +523,50 @@
     0 0 9px #ffce57;
   pointer-events: none;
 }
-.loft .loft-attendee[data-side='left'] .agent-badge {
-  right: 95%;
+.loft-attendee[data-side='left'] .loft-attendee-label {
+  right: 100%;
 }
-.loft .loft-attendee[data-side='right'] .agent-badge {
-  left: 95%;
+.loft-attendee[data-side='right'] .loft-attendee-label {
+  left: 100%;
 }
-.loft .loft-attendee .agent-badge {
+.loft-attendee-label {
   position: absolute;
-  top: 30%;
-  box-shadow: 0 1px 2px #19283144;
-  padding-inline: 3px;
+  top: 40%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  width: max-content;
+  padding: 3px 4px 3px 6px;
+  background: #fffaf0;
+  border: 1px solid #80574f;
+  border-radius: 6px;
+  box-shadow: 0 2px 0 #633c424d;
+  color: #472e38;
+  font-size: clamp(11px, 1.2cqw, 14px);
+  line-height: 1.1;
 }
-.loft .loft-attendee span:not(.agent-badge) {
+.loft-attendee-label strong {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 8em;
+}
+.loft-attendee[data-speaking='true'] .loft-attendee-label {
+  background: #fff2bc;
+  border-color: #a96418;
+}
+.loft-overview .loft-attendee-label {
+  padding: 1px 3px;
+  font-size: 10px;
+  gap: 2px;
+}
+.loft-overview .loft-attendee-label .agent-badge {
+  height: 11px;
+  padding-inline: 2px;
+  font-size: 8px;
+}
+.loft .loft-attendee .loft-voice {
   z-index: 1;
   position: absolute;
   left: 50%;

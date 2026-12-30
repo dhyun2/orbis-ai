@@ -369,24 +369,23 @@
   opacity: 1;
   cursor: default;
 }
-/* Pin the provider to the label, so it travels with the name when a 3D desk
-   shifts out of the director's way and hides with it in the floor overview. */
-.campus-desk .plaque > .agent-badge,
+/* The name owns the width. If the map is too small for a second label,
+   keep the provider as a coloured pin on the edge of the plate. */
 .ais-desk :is(.ais-nameplate, .loft-plate) > .agent-badge {
-  position: absolute;
-  left: 50%;
-  top: calc(100% + 2px);
-  transform: translateX(-50%);
-  width: max-content;
-  pointer-events: auto;
-  letter-spacing: 0;
+  height: 12px;
+  padding-inline: 3px;
+  font-size: 8px;
 }
-.plaza[data-compact='true'] .plaque > .agent-badge,
 .loft-overview .loft-plate > .agent-badge {
-  height: 13px;
-  font-size: 9px;
-  line-height: 12px;
-  padding: 0 3px;
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 7px;
+  height: 7px;
+  padding: 0;
+  font-size: 0;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px #ffffff;
 }
 .ais-nameplate {
   position: absolute;
@@ -564,18 +563,63 @@
 }
 
 .ais-pixel-attendees:has(.agent-badge) {
-  align-items: center;
-  gap: 1.1cqw 0.22cqw;
+  inset: 26% auto auto 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  padding: 0.52cqw 0.7cqw;
+  display: grid;
+  grid-auto-flow: column;
+  gap: 0.48cqw 0.9cqw;
+  color: #fff9ec;
+  background: #493342f2;
+  box-shadow: 0 2px 0 #633c4266;
+  font-style: normal;
+}
+.ais-pixel-attendees:has(> i:nth-child(4)) {
+  grid-auto-flow: row;
+  grid-template-columns: repeat(3, auto);
+  padding-block: 0.36cqw;
 }
 .ais-pixel-attendees > i {
-  position: relative;
+  display: grid;
+  justify-items: center;
+  width: auto;
+  height: auto;
+  font-style: normal;
+  gap: 0.22cqw;
+}
+.ais-pixel-attendees > .speaker {
+  background: none;
+  box-shadow: none;
+  color: #a6ffe2;
+}
+.ais-pixel-attendees .ais-avatar {
+  width: 3.12cqw;
+  height: 3.12cqw;
+}
+.ais-pixel-attendees:has(> i:nth-child(4)) .ais-avatar {
+  width: 2.25cqw;
+  height: 2.25cqw;
+}
+.ais-pixel-attendees > .speaker .ais-avatar {
+  background: #c3ffdf;
+  box-shadow: 0 0 0 2px #51e5b9;
+}
+.ais-attendee-label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  font-size: clamp(11px, 1cqw, 15px);
+  line-height: 1.12;
+}
+.ais-attendee-label strong {
+  overflow: hidden;
+  max-width: 8em;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .ais-pixel-attendees .agent-badge[data-provider] {
-  position: absolute;
-  top: 96%;
-  left: 50%;
-  transform: translateX(-50%);
-  font-size: clamp(8px, 0.78cqw, 11px);
-  height: clamp(11px, 1cqw, 14px);
-  padding: 0 2px;
+  font-size: clamp(8px, 0.75cqw, 10px);
+  height: clamp(11px, 1.08cqw, 14px);
+  padding-inline: 3px;
 }

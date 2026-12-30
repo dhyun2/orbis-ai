@@ -148,7 +148,7 @@
   line-height: 1.4;
   border-radius: 4px;
   font-size: 12px;
-  font-weight: 650;
+  font-weight: 730;
   max-width: calc(var(--unit) * 119);
   background: #263743;
 }
@@ -269,7 +269,7 @@
   display: none;
 }
 .plaza[data-tiny='true']
-  :is(.room-sign, .company-aisle, .plaque, .campus-me b, .campus-lift, .campus-meet span) {
+  :is(.room-sign, .company-aisle, .campus-me b, .campus-lift, .campus-meet span) {
   display: none;
 }
 .plaza[data-tiny='true'] .company-sign :is(span, svg) {
@@ -311,4 +311,41 @@
   left: 76%;
   transform: none;
   bottom: min(81%, calc(106 * var(--unit) - 58px));
+}
+
+.plaza .desk-short,
+.plaza[data-short='true'] .desk-full {
+  display: none;
+}
+.plaza[data-short='true'] .desk-short {
+  display: inline;
+}
+.plaza[data-tiny='true'] .campus-desk:not(.vacant) .plaque {
+  font-size: clamp(7px, calc(22 * var(--unit)), 10px);
+  line-height: 1.25;
+  padding: 1px 2px;
+}
+.plaza[data-tiny='true'] .meeting-walker .walker-plate {
+  padding: 1px 2px;
+  font-size: 8px;
+}
+
+.plaza[data-short='true'] .campus-desk .plaque i {
+  display: none;
+}
+.plaza .campus-desk {
+  container: desk / inline-size;
+}
+@container desk (width < 75px) {
+  .plaza .campus-desk .plaque .agent-badge {
+    position: absolute;
+    top: -2px;
+    right: -2px;
+    height: 7px;
+    width: 7px;
+    border-radius: 50%;
+    box-shadow: 0 0 0 1px #1a2434;
+    font-size: 0;
+    padding: 0;
+  }
 }
