@@ -1,6 +1,6 @@
-import type { Role, Room } from '@studio/contracts';
+import type { AgentConfig, Role, Room } from '@studio/contracts';
 import { memo, useId } from 'react';
-import { Avatar } from '@studio/office';
+import { Avatar, ProviderBadge, providerName } from '@studio/office';
 
 const wood = '#7c4742';
 const dark = '#4c3245';
@@ -303,12 +303,14 @@ function Chair() {
 
 export default function MeetingRoom({
   roles,
+  configs,
   room,
   ids,
   onHistory,
   onChoose,
 }: {
   roles: Role[];
+  configs: { role: Role; config: AgentConfig }[];
   room?: Room | null;
   ids: string[];
   onHistory: ((id: string) => void) | null;
@@ -353,14 +355,23 @@ export default function MeetingRoom({
             const done = current.some((m) => m.roleId === r.id);
             const hint = talking ? '답변 중' : waiting ? '발언 대기' : done ? '발언 완료' : '참석';
             const canJump = previous.length > 0 && !!onHistory;
+            const config =
+              configs.find((person) => person.role.id === r.id)?.config ??
+              room?.models?.[r.id] ??
+              ('provider' in r ? r : undefined);
             const label =
-              r.name + ' · ' + hint + (canJump ? ' · 최근 발언 보기 (' + previous.length + '건)' : '');
+              r.name +
+              ' · ' +
+              (config ? providerName(config.provider) + ' · ' : '') +
+              hint +
+              (canJump ? ' · 최근 발언 보기 (' + previous.length + '건)' : '');
             const body = (
               <>
                 <Chair />
                 <Avatar id={r.id} look={r.look} transparent size={56} />
                 <span className="meet-plate" aria-hidden="true">
                   <span>{r.name}</span>
+                  {config && <ProviderBadge role={r} config={config} />}
                   {previous.length > 0 && <b>{previous.length}</b>}
                 </span>
                 {talking && (

@@ -30,7 +30,7 @@ type DirectoryProps = Props<
   companies: Tenant[] | null;
   switchCompany: (tenant: Tenant) => void;
 };
-import { useMemo, useState } from 'react';
+import { useContext, useMemo, useState } from 'react';
 import { missionStages } from '@studio/contracts';
 import {
   ChevronRight,
@@ -46,7 +46,7 @@ import {
   Users,
   X,
 } from 'lucide-react';
-import { Avatar } from '@studio/office';
+import { Avatar, ProviderBadge, useProvider, providerName, ProviderScope } from '@studio/office';
 import OrgTree from '@studio/office/tree';
 
 const filters = { all: '전체', active: '진행', review: '보고', idle: '대기' };
@@ -104,6 +104,8 @@ function Member({
 }: Props<'person' | 'assign' | 'chat' | 'detail'> &
   MemberData & { selected: boolean; walk: () => void }) {
   const { name, id, description, look } = role;
+  const agent = useProvider(undefined, role);
+  const runner = providerName(agent.provider);
   const action: Activity | undefined =
     active ||
     (report && {
@@ -117,15 +119,22 @@ function Member({
       <button
         className="directory-profile"
         aria-label={name + ' 프로필'}
-        aria-description={[description, location, action?.label || '대기'].filter(Boolean).join(' · ')}
+        aria-description={[runner, agent.model, description, location, action?.label || '대기']
+          .filter(Boolean)
+          .join(' · ')}
         onClick={() => person(id)}
-        title={[name, description, location].filter(Boolean).join('\n')}
+        title={[name, runner, agent.model || '기본 모델', description, location]
+          .filter(Boolean)
+          .join('\n')}
       >
         <span className="team-portrait">
           <Avatar id={id} size={30} look={look} />
           <i />
         </span>
-        <strong>{name}</strong>
+        <span className="directory-name">
+          <strong>{name}</strong>
+          <ProviderBadge role={role} />
+        </span>
         {!action && <small>대기 · {description || location}</small>}
       </button>
       {action && (
@@ -162,6 +171,7 @@ export function Directory(props: DirectoryProps) {
   const [filter, choose] = useState<keyof typeof filters>('all');
   const [org, setOrg] = useState(false);
   const query = term.trim().toLowerCase();
+  const agents = useContext(ProviderScope)?.agents.get(p.id);
   const active = useMemo(() => activities(props), [props]);
   const { reports, byId } = useMemo(() => {
     const reports = new Map<string, Task>();
@@ -186,6 +196,8 @@ export function Directory(props: DirectoryProps) {
           role.name,
           id,
           role.description,
+          agents?.get(id)?.provider ?? role.provider,
+          agents?.get(id)?.model ?? role.model,
           role.parentId && byId.get(role.parentId)?.name,
           location,
           activity?.title,

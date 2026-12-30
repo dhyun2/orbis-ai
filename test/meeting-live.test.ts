@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import type { Message, Project, Role, Room } from '@studio/contracts';
+import { activeAgents } from '../apps/renderer/live-agents.ts';
+import type { Message, Project, Role, Room, Task } from '@studio/contracts';
 import { currentDiscussion, liveMeetings } from '../apps/renderer/meetings.ts';
 import { companyActivity, tenantFloor } from '../apps/renderer/tenants.ts';
 
@@ -168,4 +169,63 @@ test('직원 ID가 같은 두 회사의 참석자, 발언 순서와 고정 회�
   const next = companyActivity({ ...snapshot, rooms: finished }, tenants, '게임 검토');
   assert.equal(next.get('game')?.meeting?.id, '게임 회의');
   assert.equal(next.get('game')?.meeting?.speaker, 'planner');
+});
+
+test('명찰은 회사와 회의별 실행기를 분리하고 회의가 끝나면 기본 설정으로 돌아간다', () => {
+  const claude = { provider: 'claude', model: 'sonnet', effort: '' } as const;
+  const codex = { provider: 'codex', model: '', effort: 'high' } as const;
+  const first = room('담당자 회의', { models: { planner: claude, editor: codex } });
+  const second = room('작가 회의', { projectId: 'novel', models: { planner: codex } });
+  const badges = activeAgents([], [first, second]);
+  assert.deepEqual(badges.get('game')?.get('planner'), claude);
+  assert.deepEqual(badges.get('novel')?.get('planner'), codex);
+  assert.deepEqual(badges.get('game')?.get('editor'), codex);
+  const listening = activeAgents([], [{ ...first, activeRoleId: 'editor', pendingRoleIds: [] }]);
+  assert.deepEqual(listening.get('game')?.get('planner'), claude);
+  assert.equal(activeAgents([], [{ ...first, status: 'idle' }]).size, 0);
+  assert.equal(activeAgents([], [{ ...first, status: 'cancelled' }]).size, 0);
+});
+
+test('명찰에는 대기 중인 대화보다 실행 중인 최신 업무의 모델이 우선한다', () => {
+  const codex = { provider: 'codex', model: 'current', effort: 'high' } as const;
+  const claude = { provider: 'claude', model: 'sonnet', effort: '' } as const;
+  const queued = room('질문', {
+    status: 'queued',
+    roleIds: ['planner'],
+    activeRoleId: '',
+    pendingRoleIds: ['planner'],
+    models: { planner: claude },
+  });
+  const run = {
+    version: 1,
+    created: opened,
+    status: 'running',
+    write: false,
+    feedback: '',
+    events: [],
+  } as const;
+  const task: Task = {
+    id: 'task',
+    projectId: 'game',
+    roleId: 'planner',
+    roleName: '기획',
+    title: '안건',
+    request: '',
+    scope: '',
+    created: opened,
+    updated: opened,
+    number: 1,
+    status: 'running',
+    runs: [
+      { ...run, ...claude, events: [], status: 'review' },
+      { ...run, ...codex, version: 2, events: [] },
+    ],
+  };
+  assert.deepEqual(activeAgents([task], [queued]).get('game')?.get('planner'), codex);
+  assert.deepEqual(
+    activeAgents([{ ...task, status: 'review' }], [queued])
+      .get('game')
+      ?.get('planner'),
+    claude,
+  );
 });

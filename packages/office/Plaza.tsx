@@ -1,3 +1,4 @@
+import { ProviderBadge } from './ProviderBadge.tsx';
 import { useMeetingWalk, type Attendee } from './MeetingWalk.tsx';
 import type { LiveTable } from './model.ts';
 import { indexActivity } from './Activity.ts';
@@ -111,6 +112,7 @@ const Desk = memo(function Desk({
       aria-label={suite.name + ' ' + (role ? role.name + ' 자리' : index + 1 + '번 빈자리')}
       aria-pressed={selected}
       data-away={away}
+      data-front={index % 3 === 2}
       onClick={() =>
         meetingId ? act(suite, 'room', meetingId) : role ? walk(desk) : act(suite, 'seat', index)
       }
@@ -124,8 +126,11 @@ const Desk = memo(function Desk({
             </div>
           )}
           <span className="plaque">
-            {state && <i />}
-            {role.name}
+            <span className="desk-name">
+              {state && <i />}
+              {role.name}
+            </span>
+            <ProviderBadge projectId={suite.projectId} role={role} />
           </span>
           {state && <span className="desk-signal">{state}</span>}
           {thought && (
@@ -232,6 +237,7 @@ function SharedFloor({
         meeting.participants.map((role, index): Attendee => ({
           role,
           key: suite.projectId + '/' + role.id,
+          projectId: suite.projectId,
           hub: x + 128,
           index,
           roomId: meeting.id,

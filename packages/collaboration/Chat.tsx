@@ -21,13 +21,13 @@ interface ChatProps {
   conn: Connection;
   focus: ChatFocus | null;
   onFocus: (next: ChatFocus) => void;
-  onAssign: (roleId: string, preset: { title: string; request: string }) => void;
+  onAssign: (roleId: string, preset: { title: string; request: string; develop?: boolean }) => void;
   onMission: (id: string) => void;
   onWatch: (id: string) => void;
 }
 type ThreadProps = Omit<ChatProps, 'rooms' | 'focus'> & { room?: Room | null; initialIds: string[] };
 
-import { memo, useMemo, useLayoutEffect, useRef, useState } from 'react';
+import { memo, useId, useMemo, useLayoutEffect, useRef, useState } from 'react';
 import Markdown from 'react-markdown';
 import {
   ArrowRight,
@@ -47,12 +47,13 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { Avatar } from '@studio/office';
+import { Avatar, ProviderBadge } from '@studio/office';
+import { useMessageKeys } from './useMessageKeys.ts';
 import MeetingRoom from './MeetingRoom.tsx';
 import { ModelPicker, ReplyModel, useRoomModels } from './ModelPicker.tsx';
 import './chat.css';
 
-export { ModelPicker, ReplyModel, useRoomModels };
+export { ModelPicker, ReplyModel, useRoomModels, useMessageKeys };
 
 const active = (room?: Room | null) => room?.status === 'queued' || room?.status === 'running';
 const modes = { independent: '독립 의견', discussion: '상호 토론' };
@@ -194,7 +195,7 @@ function Picker({
             <span className="chat-pick-label">
               {parent && <small>{parent.name} 소속</small>}
               <strong>{r.name}</strong>
-              {r.provider === 'claude' && <small className="chat-provider">Claude</small>}
+              <ProviderBadge role={r} />
               {!parent && <small>{r.description}</small>}
             </span>
             <span className="chat-rank">
@@ -362,6 +363,9 @@ function Thread({
   const pickerRef = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState('');
   const [text, setText] = useState('');
+  const input = useRef<HTMLTextAreaElement>(null);
+  const hint = useId();
+  const { composing, bindings } = useMessageKeys(send);
   const [modeOverride, setMode] = useState<Mode | null>(null);
   const [speaker, setSpeaker] = useState('');
   const participants = room?.roleIds || chosen;
@@ -390,7 +394,7 @@ function Thread({
     invite;
   const label = (id: string) => roleById(id)?.name || '이전 담당자';
   function send() {
-    if (disabled) return;
+    if (disabled || composing.current) return;
     const data = {
       text: text.trim(),
       roleIds: speakers,
@@ -400,10 +404,21 @@ function Thread({
     };
     act(room ? 'say' : 'room', data, ({ id }) => {
       selection.submitted();
-      setText('');
+      setText((draft) => (draft === text ? '' : draft));
       setMode(null);
       setJump({});
       onFocus({ roomId: id });
+    });
+    input.current?.focus({ preventScroll: true });
+  }
+  const recipient = speakers.length === 1 ? speakers[0] : 'producer';
+  const team = recipient === 'producer';
+  function delegate() {
+    const request = text.trim() || room?.messages.findLast((m) => m.roleId === 'director')?.text || '';
+    onAssign(recipient, {
+      title: title.trim() || request.split('\n')[0].slice(0, 60),
+      request,
+      develop: false,
     });
   }
   function toggleInvite(next: boolean) {
@@ -424,6 +439,7 @@ function Thread({
     <MeetingRoom
       room={room}
       roles={roles}
+      configs={selection.members}
       ids={invite ? [...participants, ...chosen] : participants}
       onHistory={invite ? null : (id) => setJump({ id })}
       onChoose={() =>
@@ -636,9 +652,13 @@ function Thread({
           <div className="chat-input">
             <textarea
               aria-label="메시지"
+              aria-describedby={hint}
+              ref={input}
+              autoFocus={!!room}
+              {...bindings}
               value={text}
               maxLength={8000}
-              disabled={busy}
+              readOnly={busy}
               placeholder={
                 pending
                   ? '다음 질문을 미리 작성하세요'
@@ -650,18 +670,15 @@ function Thread({
               rows={2}
             />
             <div className="chat-send">
-              <small>
-                {speakers.length
-                  ? '읽기 전용 · 전송 시 ' + speakers.length + '회 실행'
-                  : '먼저 참여자를 선택하세요'}
-              </small>
-              {onAssign && speakers.length === 1 && speakers[0] === 'producer' && (
+              {speakers.length > 0 && !missing && (
                 <button
                   className="secondary"
-                  disabled={pending || busy}
-                  onClick={() => onAssign('producer', { title: title.trim(), request: text.trim() })}
+                  disabled={busy}
+                  title="작성한 내용이나 마지막 요청을 업무 초안으로 열고 담당 직원 선택"
+                  onClick={delegate}
                 >
-                  <ClipboardPlus />팀 업무로 맡기기
+                  <ClipboardPlus />
+                  {team ? '팀 업무로 맡기기' : '업무로 맡기기'}
                 </button>
               )}
               <button className="primary" disabled={disabled} onClick={send}>
@@ -669,6 +686,16 @@ function Thread({
                 보내기
               </button>
             </div>
+            <small className="chat-key-hint" id={hint}>
+              <span>
+                {!speakers.length
+                  ? '먼저 참여자를 선택하세요'
+                  : pending
+                    ? '답변이 끝나면 다음 질문을 보낼 수 있어요'
+                    : '읽기 전용 대화 · ' + speakers.length + '회 실행 · 파일 작업은 업무로 맡기세요'}
+              </span>
+              <span>Enter 전송 · Shift+Enter 줄바꿈</span>
+            </small>
           </div>
         </div>
       )}

@@ -57,7 +57,7 @@ try {
   const state = () => page.evaluate(() => window.studio.request({ action: 'state' }));
   const shot = async (name: string) => {
     if (process.env.STUDIO_SMOKE_CAPTURE)
-      await page.screenshot({ path: resolve('.data/' + name + '.png') });
+      await page.screenshot({ path: resolve('.data/' + name + '.png'), scale: 'css' });
   };
   const mode = async (name: string) => {
     await button('사무실 설정').click();
@@ -73,6 +73,25 @@ try {
     async () => (await window.studio.request({ action: 'state' })).connection.connected,
   );
   const projectId = (await state()).projects[0].id;
+  const profile = button('개발 프로필').locator('.agent-badge');
+  const desk = button('오후의 문구점 개발 자리').locator('.agent-badge');
+  await profile.filter({ hasText: 'Codex' }).waitFor();
+  await page.evaluate(
+    (projectId) =>
+      window.studio.request({
+        action: 'provider',
+        projectId,
+        roleId: 'developer',
+        provider: 'claude',
+        model: 'sonnet',
+        effort: '',
+      }),
+    projectId,
+  );
+  await profile.filter({ hasText: 'Claude' }).waitFor();
+  assert.equal(await desk.textContent(), 'Claude');
+  assert.equal(await profile.getAttribute('title'), 'Claude · sonnet');
+  assert.equal(await page.locator('.plaza .campus-desk .agent-badge').count(), 4);
   await shot('floor-idle');
   await page.keyboard.down('d');
   try {
@@ -100,6 +119,7 @@ try {
         title,
         mode: 'discussion',
         roleIds: ['planner', 'developer', 'qa_reviewer'],
+        models: { developer: { provider: 'codex', model: 'fixture-model', effort: '' } },
         text: '메모지 세 가지를 한 화면에서 어떻게 비교하면 좋을까요?',
       }),
     { projectId, title },
@@ -116,6 +136,10 @@ try {
   await writeFile(join(root, 'ready1'), '');
   await peek.getByText('첫 화면에는 세 가지 시안을 나란히 놓죠.').waitFor();
   await peek.getByText('개발 발언 준비 중').waitFor();
+  await profile.filter({ hasText: 'Codex' }).waitFor();
+  assert.equal(await profile.getAttribute('title'), 'Codex · fixture-model');
+  assert.equal(await desk.textContent(), 'Codex');
+  assert.equal(await peek.locator('.agent-badge').count(), 3);
   await shot('floor-meeting');
   const tableBox = await page.locator('.campus-meet.is-live').boundingBox();
   const transcript = await peek.boundingBox();
@@ -144,6 +168,10 @@ try {
     await mode(name);
     const table = page.locator(selector);
     await table.waitFor();
+    const plate =
+      name === '픽셀' ? '.ais-nameplate' : name === '3D' ? '.loft-plate' : '.campus-desk .plaque';
+    assert.equal(await page.locator(plate + ' .agent-badge').count(), 4, name + ' 직원 명찰');
+    if (name === '숲속') await shot('campus-meeting');
     if (name === '3D') {
       await page.waitForTimeout(2400);
       assert.equal(await page.locator('.loft-attendee').count(), 3);
@@ -165,6 +193,8 @@ try {
   await page.locator('.meeting-walker').first().waitFor({ state: 'detached' });
   assert.equal(await page.locator('.campus-desk .campus-animal').count(), 4);
   assert.equal((await state()).rooms[0].messages.length, 4);
+  assert.equal(await profile.textContent(), 'Claude');
+  assert.equal(await desk.textContent(), 'Claude');
   assert.deepEqual(errors, []);
   console.log(
     'Electron 통과 · 거리별 걸음, 세 명 회의실 왕복, 네 가지 보기, 실제 발언과 화자 갱신, 전체 대화 전환',

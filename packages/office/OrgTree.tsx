@@ -6,6 +6,7 @@ type Create = (id?: string) => void;
 import { useId, useState } from 'react';
 import { ChevronRight, Plus } from 'lucide-react';
 import { Avatar } from './Animals.tsx';
+import { ProviderBadge } from './ProviderBadge.tsx';
 import './org.css';
 
 function Profile({
@@ -33,6 +34,7 @@ function Profile({
         {state && <i className={state === '작업 중' ? 'active' : 'waiting'} />}
       </span>
       <span className="ais-org-name">{role.name}</span>
+      <ProviderBadge role={role} />
     </button>
   );
 }

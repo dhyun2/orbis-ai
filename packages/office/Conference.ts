@@ -89,13 +89,17 @@ export function conference(batch: Batch, seats: Seat[], surface: HTMLDivElement,
         attendees.set(person.id, pet);
       }
       pet.button = buttons[index];
-      if (pet.slot !== -1) continue;
+      if (pet.slot !== -1) {
+        if (pet.button) pet.button.dataset.side = side(pet.slot) < 0 ? 'left' : 'right';
+        continue;
+      }
       const rows = pet.home.z > 0 ? [0, 4, 2] : [0, 2, 4];
       const order = rows.flatMap((row) => (pet.home.x > 0 ? [row + 1, row] : [row, row + 1]));
       const slot = order.find((value) => !reserved.has(value));
       if (slot === undefined) continue;
       reserved.add(slot);
       pet.slot = slot;
+      if (pet.button) pet.button.dataset.side = side(slot) < 0 ? 'left' : 'right';
       pet.trip = journey(pet.home, pet.slot, pet.index === undefined);
       pet.at = Math.min(pet.at, pet.trip.length);
     }

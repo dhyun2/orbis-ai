@@ -305,3 +305,10 @@
   pointer-events: none;
   animation-duration: 25s;
 }
+/* The front desk sits between two back desks. Put its speech beside the
+   avatar, leaving the two nameplates above it unobstructed as we zoom out. */
+.plaza .campus-desk[data-front='true'] .desk-signal {
+  left: 76%;
+  transform: none;
+  bottom: min(81%, calc(106 * var(--unit) - 58px));
+}

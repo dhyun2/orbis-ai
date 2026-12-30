@@ -1,3 +1,4 @@
+import { ProviderBadge } from './ProviderBadge.tsx';
 import { useMeetingWalk } from './MeetingWalk.tsx';
 import { indexActivity } from './Activity.ts';
 import { useMemo, useRef, useEffect, useLayoutEffect, useState, type CSSProperties } from 'react';
@@ -51,6 +52,7 @@ export default function Campus({
     () =>
       occupants.map((role, index) => ({
         key: role.id,
+        projectId: rest.projectId,
         role,
         desk: stations.find((station) => station.role?.id === role.id),
         hub: 320,
@@ -170,8 +172,11 @@ export default function Campus({
                       </div>
                     )}
                     <span className="plaque">
-                      {state && <i />}
-                      {role.name}
+                      <span className="desk-name">
+                        {state && <i />}
+                        {role.name}
+                      </span>
+                      <ProviderBadge projectId={rest.projectId} role={role} />
                     </span>
                     {state ? (
                       <span className="desk-signal">

@@ -1,6 +1,6 @@
 import { memo, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowDown, ArrowUpRight, MessagesSquare, X } from 'lucide-react';
-import { Avatar } from '@studio/office';
+import { Avatar, ProviderBadge } from '@studio/office';
 import { isActive, type Role, type Room, type Message } from '@studio/contracts';
 import { currentDiscussion } from './meetings.ts';
 import './meeting-peek.css';
@@ -88,6 +88,7 @@ export default function MeetingPeek({ room, active, byId, select, full }: Props)
             <span key={role.id} data-speaking={role.id === speaker}>
               <Avatar id={role.id} look={role.look} size={20} />
               {role.name}
+              <ProviderBadge role={role} config={room.models?.[role.id] ?? role} />
             </span>
           ))}
         </div>

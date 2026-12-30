@@ -124,7 +124,7 @@
   min-width: 0;
 }
 .chat-snippet > *,
-.chat-pick-label small:not(.chat-provider),
+.chat-pick-label small,
 .chat-topic h2 {
   display: block;
   white-space: nowrap;
@@ -207,7 +207,7 @@
 .chat-pick.is-child {
   padding-left: 20px;
 }
-.chat-pick.is-child .chat-pick-label small:not(.chat-provider) {
+.chat-pick.is-child .chat-pick-label small {
   margin: 0 0 2px;
 }
 .chat-pick-label {
@@ -221,13 +221,8 @@
   border-color: #e59a76;
   color: var(--chat-coral);
 }
-.chat-pick-label .chat-provider {
+.chat-pick-label .agent-badge {
   margin-left: 5px;
-  color: #874826;
-  font-size: 11px;
-  padding: 2px 4px;
-  border-radius: 4px;
-  background: #ffede1;
 }
 .chat-rank {
   width: 20px;
@@ -417,10 +412,9 @@
   line-height: 1.52;
 }
 .chat-send {
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: 5px;
 }
-.chat-send small,
 .chat-hint {
   font-size: 12px;
 }
@@ -491,9 +485,7 @@
   .chat-compose .chat-title::placeholder {
     font-size: 13px;
   }
-  .chat-send small {
-    font-size: 11px;
-  }
+
   .chat-actions small {
     font-size: 11px;
   }
@@ -800,26 +792,49 @@ button.meet-seat:focus-visible .meet-plate {
   }
 }
 
-@container chatthread (min-width:460px) {
+.chat-key-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3px 10px;
+  flex-wrap: wrap;
+  color: var(--soft);
+  font-size: 11.5px;
+  line-height: 1.5;
+  grid-column: 1/-1;
+}
+.chat-send button {
+  white-space: nowrap;
+}
+@container chatthread (min-width:560px) {
   .chat-input {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 12px;
+    gap: 3px 12px;
     align-items: center;
   }
   .chat-send {
     margin: 0;
-    flex-direction: column-reverse;
-    gap: 4px;
-  }
-  .chat-send small {
-    font-size: 11px;
-  }
-  .chat-send button {
-    width: 100%;
+    gap: 6px;
   }
 }
-
+.meet-plate .agent-badge[data-provider] {
+  padding-inline: 3px;
+}
+.meet-seat {
+  container-type: inline-size;
+}
+@container (max-width:112px) {
+  .meet-plate .agent-badge {
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 2px);
+    transform: translateX(-50%);
+  }
+  .meet-plate b {
+    display: none;
+  }
+}
 .chat-layout .chat-topic {
   padding-block: 7px;
 }

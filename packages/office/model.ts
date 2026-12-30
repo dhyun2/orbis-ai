@@ -1,4 +1,4 @@
-import type { Floor, Interior, Look } from '@studio/contracts';
+import type { Floor, Interior, Look, Provider } from '@studio/contracts';
 import type { ComponentType } from 'react';
 
 // Views accept only the data they render. No dependency on the engine's task
@@ -7,6 +7,8 @@ export interface OfficeRole {
   id: string;
   name: string;
   description?: string;
+  provider?: Provider;
+  model?: string;
   parentId?: string;
   look?: Look;
 }

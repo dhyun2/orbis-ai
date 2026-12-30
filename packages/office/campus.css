@@ -102,9 +102,12 @@
 .campus .plaque {
   top: 81%;
   max-width: 10em;
-  text-overflow: ellipsis;
+  display: block;
+}
+.campus .desk-name {
   display: block;
   overflow: hidden;
+  text-overflow: ellipsis;
 }
 .campus .plaque i {
   display: inline-block;

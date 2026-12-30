@@ -3,10 +3,12 @@ import { Avatar } from './Animals.tsx';
 import { updateStride, resetStride } from './SpriteStride.ts';
 import { meetingPath } from './MeetingPath.ts';
 import type { Point, OfficeRole } from './model.ts';
+import { ProviderBadge } from './ProviderBadge.tsx';
 import './meeting-walk.css';
 
 export interface Attendee {
   key: string;
+  projectId: string;
   role: OfficeRole;
   desk?: Point;
   hub: number;
@@ -125,6 +127,7 @@ function Walker({
       onClick={() => open(person)}
     >
       <Avatar moving id={role.id} look={role.look} size="100%" transparent />
+      <ProviderBadge role={role} projectId={person.projectId} />
       {!returning && speaking && (
         <i aria-hidden="true">
           <b />

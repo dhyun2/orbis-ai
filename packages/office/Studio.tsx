@@ -26,6 +26,7 @@ const Campus = lazy(() => import('./Campus.tsx'));
 const Loft = lazy(() => import('./Loft.tsx'));
 const Pixel = lazy(() => import('./Pixel.tsx'));
 export { Member, Avatar, LookPicker };
+export { ProviderScope, ProviderBadge, useProvider, providerName } from './ProviderBadge.tsx';
 
 function Nearby({
   station,

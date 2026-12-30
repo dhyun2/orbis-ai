@@ -158,10 +158,16 @@
   background: #b9bfc3;
   border-radius: 50%;
 }
+.directory-profile .directory-name {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  margin-right: 66px;
+}
 .directory-profile strong {
   font-size: 12.5px;
   letter-spacing: -0.03em;
-  margin-right: 66px;
 }
 .directory-profile small {
   font-size: 11px;
@@ -191,7 +197,7 @@
   .desk-member:not(:hover, :focus-within, .visited) .team-shortcuts button:not(:last-child) {
     opacity: 0;
   }
-  .desk-member:not(:hover, :focus-within, .visited) .directory-profile strong {
+  .desk-member:not(:hover, :focus-within, .visited) .directory-profile .directory-name {
     margin-right: 25px;
   }
 }

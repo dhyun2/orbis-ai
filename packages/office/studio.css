@@ -369,6 +369,25 @@
   opacity: 1;
   cursor: default;
 }
+/* Pin the provider to the label, so it travels with the name when a 3D desk
+   shifts out of the director's way and hides with it in the floor overview. */
+.campus-desk .plaque > .agent-badge,
+.ais-desk :is(.ais-nameplate, .loft-plate) > .agent-badge {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 2px);
+  transform: translateX(-50%);
+  width: max-content;
+  pointer-events: auto;
+  letter-spacing: 0;
+}
+.plaza[data-compact='true'] .plaque > .agent-badge,
+.loft-overview .loft-plate > .agent-badge {
+  height: 13px;
+  font-size: 9px;
+  line-height: 12px;
+  padding: 0 3px;
+}
 .ais-nameplate {
   position: absolute;
   left: 50%;
@@ -480,7 +499,7 @@
   background: #fff8c92e;
   outline: 2px solid #ffefb7;
 }
-.ais-office .ais-meeting:is(:hover, :focus-visible) span {
+.ais-office .ais-meeting:is(:hover, :focus-visible) > span {
   background: #236c68;
   box-shadow: 0 3px 0 1px #164951;
 }
@@ -542,4 +561,21 @@
 .ais-pixel-attendees > .speaker {
   background: #c3ffdf;
   box-shadow: 0 0 0 2px #51e5b9;
+}
+
+.ais-pixel-attendees:has(.agent-badge) {
+  align-items: center;
+  gap: 1.1cqw 0.22cqw;
+}
+.ais-pixel-attendees > i {
+  position: relative;
+}
+.ais-pixel-attendees .agent-badge[data-provider] {
+  position: absolute;
+  top: 96%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: clamp(8px, 0.78cqw, 11px);
+  height: clamp(11px, 1cqw, 14px);
+  padding: 0 2px;
 }

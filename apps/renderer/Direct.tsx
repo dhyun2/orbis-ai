@@ -22,7 +22,7 @@ import {
 } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { Avatar } from '@studio/office';
-import { ModelPicker, ReplyModel, useRoomModels } from '@studio/collaboration';
+import { ModelPicker, ReplyModel, useRoomModels, useMessageKeys } from '@studio/collaboration';
 import { isActive } from '@studio/contracts';
 import { date } from './ui.tsx';
 import './direct.css';
@@ -149,7 +149,7 @@ function Conversation({
 }: ConversationProps) {
   const [text, setText] = useState(() => drafts.get(draftKey) || '');
   const input = useRef<HTMLTextAreaElement>(null);
-  const composing = useRef(false);
+  const { composing, bindings } = useMessageKeys(send);
   const hint = useId();
   const pending = room && isActive(room);
   const speakers = useMemo(() => [role.id], [role.id]);
@@ -188,7 +188,7 @@ function Conversation({
     }
     window.addEventListener('keydown', escape);
     return () => window.removeEventListener('keydown', escape);
-  }, [close]);
+  }, [close, composing]);
   function edit(value: string) {
     if (value) drafts.set(draftKey, value);
     else drafts.delete(draftKey);
@@ -211,19 +211,6 @@ function Conversation({
     });
     input.current?.focus({ preventScroll: true });
   }
-  function handleKey(event: React.KeyboardEvent<HTMLTextAreaElement>) {
-    if (
-      event.key !== 'Enter' ||
-      event.shiftKey ||
-      event.nativeEvent.isComposing ||
-      event.nativeEvent.keyCode === 229 ||
-      composing.current
-    )
-      return;
-    event.preventDefault();
-    if (!event.repeat) send();
-  }
-
   return (
     <section className="direct-chat" data-studio-chat-open="" aria-label={role.name + ' 1:1 대화'}>
       <div className="direct-top">
@@ -337,16 +324,7 @@ function Conversation({
             rows={3}
             placeholder={pending ? '다음 메시지를 미리 적어 두세요' : '메시지를 입력하세요'}
             onChange={(event) => edit(event.target.value)}
-            onKeyDown={handleKey}
-            onCompositionStart={() => {
-              composing.current = true;
-            }}
-            onCompositionEnd={() => {
-              composing.current = false;
-            }}
-            onBlur={() => {
-              composing.current = false;
-            }}
+            {...bindings}
           />
           <div>
             <button
@@ -370,7 +348,7 @@ function Conversation({
           </div>
         </div>
         <p id={hint} className="direct-caption">
-          읽기 전용 · 전송 시 1회 실행 · Shift+Enter 줄바꿈
+          읽기 전용 대화 · Enter 전송 · Shift+Enter 줄바꿈
         </p>
       </div>
     </section>

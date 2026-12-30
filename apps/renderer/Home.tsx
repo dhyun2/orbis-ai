@@ -51,7 +51,8 @@ import {
   MapPin,
   ArrowRight,
 } from 'lucide-react';
-import Studio, { Avatar } from '@studio/office';
+import { activeAgents } from './live-agents.ts';
+import Studio, { Avatar, ProviderScope } from '@studio/office';
 import { Directory } from './Directory.tsx';
 import './directory.css';
 
@@ -132,6 +133,10 @@ export function Home(props: HomeProps) {
     [floor, byId],
   );
   const { building, selectProject } = props;
+  const providerScope = useMemo(
+    () => ({ projectId: p.id, agents: activeAgents(building.tasks, building.rooms) }),
+    [p.id, building.tasks, building.rooms],
+  );
   const level = p.floors.indexOf(floor);
   const tenants = useMemo(
     () => tenantFloor(building.projects, level, p.id),
@@ -223,7 +228,7 @@ export function Home(props: HomeProps) {
   };
   const focusSeat =
     target?.floorId === floor.id && staff[target.index]?.id === target.id ? target : null;
-  return (
+  const layout = (
     <div className="map-layout">
       {visible && (
         <Directory
@@ -476,4 +481,5 @@ export function Home(props: HomeProps) {
       )}
     </div>
   );
+  return <ProviderScope value={providerScope}>{layout}</ProviderScope>;
 }

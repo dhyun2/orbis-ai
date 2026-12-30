@@ -1,3 +1,4 @@
+import { ProviderBadge } from './ProviderBadge.tsx';
 import { updateStride, resetStride } from './SpriteStride.ts';
 import { indexActivity } from './Activity.ts';
 import React, { useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
@@ -1075,6 +1076,7 @@ export default function Pixel({
                   {occupants.map((person) => (
                     <i key={person.id} className={person.id === speaker ? 'speaker' : undefined}>
                       <Avatar id={person.id} look={person.look} transparent size="100%" />
+                      <ProviderBadge role={person} />
                     </i>
                   ))}
                 </i>
@@ -1117,6 +1119,7 @@ export default function Pixel({
                 <span className="ais-nameplate" aria-hidden="true">
                   <b>{String(s.seatNo).padStart(2, '0')}</b>
                   <span>{name}</span>
+                  {s.role && <ProviderBadge projectId={actions.projectId} role={s.role} />}
                 </span>
                 <span className="ais-desk-tag" aria-hidden="true">
                   {s.role ? name + ' · ' + s.label : title}

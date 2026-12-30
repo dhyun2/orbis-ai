@@ -1,3 +1,4 @@
+import { ProviderBadge } from './ProviderBadge.tsx';
 import { indexActivity } from './Activity.ts';
 import { Mood } from './Mood.tsx';
 import type { LegacyProps, LocationId } from './model.ts';
@@ -151,6 +152,7 @@ export default function Loft({
             title={person.name + ' · 회의 보기'}
             onClick={onMeeting}
           >
+            <ProviderBadge role={person} />
             {speaker === person.id && (
               <span aria-hidden="true">
                 <i />
@@ -183,6 +185,7 @@ export default function Loft({
                   <span className="loft-plate">
                     <b>{String(s.seatNo).padStart(2, '0')}</b>
                     <span>{s.role?.name || '＋ 빈자리'}</span>
+                    {s.role && <ProviderBadge projectId={actions.projectId} role={s.role} />}
                   </span>
                 </button>
                 {s.role && (

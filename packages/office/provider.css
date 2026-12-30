@@ -1,0 +1,23 @@
+.agent-badge[data-provider] {
+  display: inline-flex;
+  flex: none;
+  width: auto;
+  height: 15px;
+  padding: 0 5px;
+  border-radius: 4px;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  background: #daf4ed;
+  color: #125d52;
+  letter-spacing: 0;
+  text-shadow: none;
+  font:
+    700 10px/1 system-ui,
+    sans-serif;
+  vertical-align: middle;
+}
+.agent-badge[data-provider='claude'] {
+  background: #ffeadb;
+  color: #983e18;
+}

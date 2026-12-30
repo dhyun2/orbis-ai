@@ -96,3 +96,14 @@
   background: #195d52;
   color: #fff9d6;
 }
+.meeting-walker .agent-badge[data-provider] {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  box-shadow: 0 1px 2px #19283144;
+  pointer-events: none;
+}
+.plaza[data-compact='true'] .meeting-walker .agent-badge {
+  display: none;
+}
