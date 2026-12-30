@@ -152,6 +152,7 @@ export interface Task {
 }
 export type Mode = 'independent' | 'discussion';
 export interface Message extends Partial<AgentConfig> {
+  delivery?: { taskId: string; version: number; phase: 'assigned' | 'report' };
   id: string;
   roleId: string;
   name: string;

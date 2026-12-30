@@ -1,7 +1,7 @@
 import type { CommandPayload } from '@studio/contracts/ipc';
 
 import type { Connection, Project, Room, Role, Message, Mode, ModelChoice } from '@studio/contracts';
-import type { RefObject } from 'react';
+import type { ReactNode, RefObject } from 'react';
 export interface ChatFocus {
   roomId?: string;
   draft?: boolean;
@@ -24,6 +24,7 @@ interface ChatProps {
   onAssign: (roleId: string, preset: { title: string; request: string; develop?: boolean }) => void;
   onMission: (id: string) => void;
   onWatch: (id: string) => void;
+  renderDelivery?: (message: Message, content: ReactNode) => ReactNode;
 }
 type ThreadProps = Omit<ChatProps, 'rooms' | 'focus'> & { room?: Room | null; initialIds: string[] };
 
@@ -47,6 +48,7 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
+import { resolveDelegation } from '@studio/contracts';
 import { Avatar, ProviderBadge } from '@studio/office';
 import { useMessageKeys } from './useMessageKeys.ts';
 import MeetingRoom from './MeetingRoom.tsx';
@@ -54,6 +56,16 @@ import { ModelPicker, ReplyModel, useRoomModels } from './ModelPicker.tsx';
 import './chat.css';
 
 export { ModelPicker, ReplyModel, useRoomModels, useMessageKeys };
+
+export function useDelegationPreview(text: string, roles: Role[], speakers: string[], enabled = true) {
+  return useMemo(() => {
+    if (!enabled || !speakers.length || !text.trim()) return null;
+    const route = resolveDelegation(text.trim(), roles, speakers);
+    if (!route) return null;
+    if (route.kind === 'clarify') return '담당 직원 한 명을 이름으로 지정해 주세요';
+    return route.role.name + ' · ' + (route.images ? '이미지 요청' : '검토 요청');
+  }, [enabled, text, roles, speakers]);
+}
 
 const active = (room?: Room | null) => room?.status === 'queued' || room?.status === 'running';
 const modes = { independent: '독립 의견', discussion: '상호 토론' };
@@ -212,15 +224,18 @@ const Transcript = memo(function Transcript({
   room,
   roles,
   onAssign,
+  renderDelivery,
   jump,
 }: {
   room: Room;
   roles: Role[];
   onAssign: ChatProps['onAssign'] | null;
+  renderDelivery?: ChatProps['renderDelivery'];
   jump: Jump;
 }) {
   const byId = useRoleIndex(roles);
   const log = useRef<HTMLDivElement>(null);
+  const contents = useRef<HTMLDivElement>(null);
   const atEnd = useRef(true);
   const latest = room.messages.at(-1);
   useLayoutEffect(() => {
@@ -230,6 +245,7 @@ const Transcript = memo(function Transcript({
       if (atEnd.current) el.scrollTop = el.scrollHeight;
     });
     observer.observe(el);
+    if (contents.current) observer.observe(contents.current);
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => {
@@ -278,63 +294,72 @@ const Transcript = memo(function Transcript({
         atEnd.current = el.scrollHeight - el.clientHeight - el.scrollTop < 90;
       }}
     >
-      {room.messages.map((m, index) => {
-        const director = m.roleId === 'director';
-        const role = byId.get(m.roleId);
-        const usage = m.usage;
-        return (
-          <div
-            className={'chat-line' + (director ? ' is-me' : '') + (jump?.id === m.id ? ' is-jump' : '')}
-            key={m.id}
-            data-message={m.id}
-          >
-            {!director && <Avatar id={m.roleId} look={role?.look} size={35} />}
-            <div className="chat-speech">
-              <div className="chat-by">
-                <strong>{m.name}</strong>
-                {m.moderator && <span>토론 진행</span>}
-                {m.mode === 'dispatch' && <span>업무 배분</span>}
-                {director && m.mode !== 'dispatch' && <span>{modes[m.mode]}</span>}
-                {!director && <ReplyModel message={m} />}
-                <time dateTime={m.time}>{stamp(m.time)}</time>
+      <div ref={contents}>
+        {room.messages.map((m, index) => {
+          const director = m.roleId === 'director';
+          const role = byId.get(m.roleId);
+          const usage = m.usage;
+          const answer = !director && (
+            <Markdown skipHtml components={markdown}>
+              {m.text}
+            </Markdown>
+          );
+          return (
+            <div
+              className={
+                'chat-line' + (director ? ' is-me' : '') + (jump?.id === m.id ? ' is-jump' : '')
+              }
+              key={m.id}
+              data-message={m.id}
+            >
+              {!director && <Avatar id={m.roleId} look={role?.look} size={35} />}
+              <div className="chat-speech">
+                <div className="chat-by">
+                  <strong>{m.name}</strong>
+                  {m.moderator && <span>토론 진행</span>}
+                  {m.mode === 'dispatch' && !m.delivery && m.roleId !== 'studio' && (
+                    <span>업무 배분</span>
+                  )}
+                  {director && m.mode !== 'dispatch' && <span>{modes[m.mode]}</span>}
+                  {!director && <ReplyModel message={m} />}
+                  <time dateTime={m.time}>{stamp(m.time)}</time>
+                </div>
+                {director ? (
+                  <p className="chat-question">{m.text}</p>
+                ) : (
+                  <>
+                    <article>
+                      {m.delivery && renderDelivery ? renderDelivery(m, answer) : answer}
+                    </article>
+                    <div className="chat-actions">
+                      {role && !m.moderator && m.mode !== 'dispatch' && !m.delivery && onAssign && (
+                        <button onClick={() => assign(m, index)}>
+                          <ClipboardPlus />
+                          업무로 옮기기
+                        </button>
+                      )}
+                      {usage?.input_tokens != null && usage?.output_tokens != null && (
+                        <small>
+                          입력 {number(usage.input_tokens)} · 출력 {number(usage.output_tokens)} 토큰
+                        </small>
+                      )}
+                    </div>
+                  </>
+                )}
               </div>
-              {director ? (
-                <p className="chat-question">{m.text}</p>
-              ) : (
-                <>
-                  <article>
-                    <Markdown skipHtml components={markdown}>
-                      {m.text}
-                    </Markdown>
-                  </article>
-                  <div className="chat-actions">
-                    {role && !m.moderator && onAssign && (
-                      <button onClick={() => assign(m, index)}>
-                        <ClipboardPlus />
-                        업무로 옮기기
-                      </button>
-                    )}
-                    {usage?.input_tokens != null && usage?.output_tokens != null && (
-                      <small>
-                        입력 {number(usage.input_tokens)} · 출력 {number(usage.output_tokens)} 토큰
-                      </small>
-                    )}
-                  </div>
-                </>
-              )}
             </div>
-          </div>
-        );
-      })}
-      {room.status === 'failed' && (
-        <p className="chat-warn" role="alert">
-          <CircleAlert />
-          {room.error || '답변이 중단됐습니다. 다시 질문해 주세요.'}
-        </p>
-      )}
-      {room.status === 'cancelled' && (
-        <small className="chat-stopped">대화를 멈췄습니다. 질문을 보내면 이어집니다.</small>
-      )}
+          );
+        })}
+        {room.status === 'failed' && (
+          <p className="chat-warn" role="alert">
+            <CircleAlert />
+            {room.error || '답변이 중단됐습니다. 다시 질문해 주세요.'}
+          </p>
+        )}
+        {room.status === 'cancelled' && (
+          <small className="chat-stopped">대화를 멈췄습니다. 질문을 보내면 이어집니다.</small>
+        )}
+      </div>
     </div>
   );
 });
@@ -350,6 +375,7 @@ function Thread({
   onAssign,
   onMission,
   onWatch,
+  renderDelivery,
 }: ThreadProps) {
   const roles = useMemo(() => p.roles.filter((r) => r.id !== 'director'), [p.roles]);
   const byId = useRoleIndex(roles);
@@ -374,6 +400,12 @@ function Thread({
   const pending = active(room);
   const current = room?.activeRoleId || room?.pendingRoleIds?.[0];
   const missing = speakers.some((id) => !roleById(id));
+  const preview = useDelegationPreview(
+    text,
+    roles,
+    speakers,
+    mode === 'discussion' && !managed && !invite && !room?.missionId && !missing,
+  );
   const selection = useRoomModels(p, room, speakers);
   const needsClaude = selection.members.some((m) => m.config.provider === 'claude');
   const needsCodex = selection.members.some((m) => m.config.provider === 'codex');
@@ -390,7 +422,7 @@ function Thread({
     !speakers.length ||
     missing ||
     !!selection.invalid ||
-    !!unavailable.length ||
+    (!preview && !!unavailable.length) ||
     invite;
   const label = (id: string) => roleById(id)?.name || '이전 담당자';
   function send() {
@@ -512,7 +544,13 @@ function Thread({
               )
             )}
           </div>
-          <Transcript room={room} roles={roles} onAssign={managed ? null : onAssign} jump={jump} />
+          <Transcript
+            room={room}
+            roles={roles}
+            onAssign={managed ? null : onAssign}
+            renderDelivery={renderDelivery}
+            jump={jump}
+          />
         </>
       ) : (
         <>
@@ -641,6 +679,7 @@ function Thread({
               명단에서 빠진 직원이 있습니다. 다른 직원을 선택해 주세요.
             </p>
           ) : (
+            !preview &&
             unavailable.length > 0 && (
               <p className="chat-warn">
                 {connecting ? <LoaderCircle className="spin" /> : <CircleAlert />}
@@ -687,12 +726,14 @@ function Thread({
               </button>
             </div>
             <small className="chat-key-hint" id={hint}>
-              <span>
+              <span aria-live="polite">
                 {!speakers.length
                   ? '먼저 참여자를 선택하세요'
                   : pending
                     ? '답변이 끝나면 다음 질문을 보낼 수 있어요'
-                    : '읽기 전용 대화 · ' + speakers.length + '회 실행 · 파일 작업은 업무로 맡기세요'}
+                    : mode === 'independent'
+                      ? '독립 의견에서는 업무를 배정하지 않아요'
+                      : (preview ?? '“디자인팀에 화면 캡처 부탁해”라고 보내면 자동 배정')}
               </span>
               <span>Enter 전송 · Shift+Enter 줄바꿈</span>
             </small>
@@ -714,6 +755,7 @@ export default function Chat({
   onAssign,
   onMission,
   onWatch,
+  renderDelivery,
 }: ChatProps) {
   const list = useMemo(() => rooms?.filter((r) => r.projectId === p.id) || [], [rooms, p.id]);
   const [entry] = useState(list[0]?.id);
@@ -732,7 +774,7 @@ export default function Chat({
           <History rooms={list} roles={p.roles} selected={room?.id} onFocus={onFocus} />
           <Thread
             key={p.id + ':' + (room?.id || 'new:' + ids.join(',') + ':' + focus?.nonce)}
-            {...{ p, room, act, busy, conn, onFocus, onAssign, onMission, onWatch }}
+            {...{ p, room, act, busy, conn, onFocus, onAssign, onMission, onWatch, renderDelivery }}
             initialIds={ids}
           />
         </div>

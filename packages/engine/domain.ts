@@ -35,6 +35,7 @@ export interface EngineRun extends Omit<Run, keyof AgentConfig> {
 export interface EngineTask extends Omit<Task, 'handoff' | 'runs'> {
   runs: EngineRun[];
   handoff?: Handoff & { identity: string };
+  origin?: { roomId: string; messageId: string; capture: boolean; images: boolean };
   workPath?: string;
   area?: string;
 }
@@ -67,6 +68,7 @@ export type TaskOptions = Partial<
     | 'audit'
     | 'desk'
     | 'scope'
+    | 'origin'
     | 'missionId'
     | 'handoff'
     | 'area'

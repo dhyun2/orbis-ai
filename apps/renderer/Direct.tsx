@@ -1,6 +1,8 @@
 import type { Props } from './context.ts';
 import type { Role, Room } from '@studio/contracts';
-type ConversationProps = Props<'p' | 'act' | 'busy' | 'person' | 'onRoom' | 'assign' | 'conn'> & {
+type ConversationProps = Props<
+  'detail' | 'p' | 'act' | 'busy' | 'person' | 'onRoom' | 'assign' | 'conn'
+> & {
   role: Role;
   room?: Room;
   loading: boolean;
@@ -22,9 +24,16 @@ import {
 } from 'lucide-react';
 import Markdown from 'react-markdown';
 import { Avatar } from '@studio/office';
-import { ModelPicker, ReplyModel, useRoomModels, useMessageKeys } from '@studio/collaboration';
+import {
+  ModelPicker,
+  ReplyModel,
+  useRoomModels,
+  useMessageKeys,
+  useDelegationPreview,
+} from '@studio/collaboration';
 import { isActive } from '@studio/contracts';
 import { date } from './ui.tsx';
+import ChatDelivery from './ChatDelivery.tsx';
 import './direct.css';
 
 // Unsent text only lives in this renderer. A panel can close or switch projects without losing it.
@@ -61,7 +70,13 @@ function newestDirect(rooms: Room[], projectId: string, roleId: string) {
   return latest;
 }
 
-const Messages = memo(function Messages({ role, room }: { role: Role; room: Room }) {
+const Messages = memo(function Messages({
+  role,
+  roles,
+  room,
+  detail,
+}: { role: Role; roles: Role[]; room: Room } & Props<'detail'>) {
+  const contents = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [away, setAway] = useState(false);
   const pinned = useRef(true);
@@ -77,6 +92,7 @@ const Messages = memo(function Messages({ role, room }: { role: Role; room: Room
       if (pinned.current) bottom();
     });
     observer.observe(list.current);
+    if (contents.current) observer.observe(contents.current);
     return () => observer.disconnect();
   }, []);
   useLayoutEffect(() => {
@@ -95,33 +111,46 @@ const Messages = memo(function Messages({ role, room }: { role: Role; room: Room
           setAway(!pinned.current);
         }}
       >
-        {room.messages.map((m) => {
-          const mine = m.roleId === 'director';
-          return (
-            <article className={'direct-line' + (mine ? ' mine' : '')} key={m.id}>
-              {!mine && <Avatar id={role.id} look={role.look} size={28} />}
-              <div>
-                <div className="direct-meta">
-                  <b>{mine ? '나' : role.name}</b>
-                  {!mine && <ReplyModel message={m} />}
-                  <time dateTime={m.time}>{date(m.time)}</time>
+        <div ref={contents}>
+          {room.messages.map((m) => {
+            const mine = m.roleId === 'director';
+            const sender = role.id === m.roleId ? role : roles.find((r) => r.id === m.roleId);
+            return (
+              <article className={'direct-line' + (mine ? ' mine' : '')} key={m.id}>
+                {!mine && <Avatar id={m.roleId} look={sender?.look} size={28} />}
+                <div>
+                  <div className="direct-meta">
+                    <b>{mine ? '나' : m.name || sender?.name}</b>
+                    {!mine && <ReplyModel message={m} />}
+                    <time dateTime={m.time}>{date(m.time)}</time>
+                  </div>
+                  <div className="direct-message">
+                    {mine ? (
+                      m.text
+                    ) : m.delivery ? (
+                      <ChatDelivery projectId={room.projectId} message={m} detail={detail}>
+                        <Answer text={m.text} />
+                      </ChatDelivery>
+                    ) : (
+                      <Answer text={m.text} />
+                    )}
+                  </div>
                 </div>
-                <div className="direct-message">{mine ? m.text : <Answer text={m.text} />}</div>
-              </div>
-            </article>
-          );
-        })}
-        {room.status === 'failed' && (
-          <p className="direct-alert" role="alert">
-            <CircleAlert />
-            {room.error || '답변을 받지 못했습니다. 다시 질문해 주세요.'}
-          </p>
-        )}
-        {room.status === 'cancelled' && (
-          <p className="direct-caption" role="status">
-            답변을 중지했습니다. 다시 메시지를 보내면 대화가 이어집니다.
-          </p>
-        )}
+              </article>
+            );
+          })}
+          {room.status === 'failed' && (
+            <p className="direct-alert" role="alert">
+              <CircleAlert />
+              {room.error || '답변을 받지 못했습니다. 다시 질문해 주세요.'}
+            </p>
+          )}
+          {room.status === 'cancelled' && (
+            <p className="direct-caption" role="status">
+              답변을 중지했습니다. 다시 메시지를 보내면 대화가 이어집니다.
+            </p>
+          )}
+        </div>
       </div>
       {away && (
         <button className="direct-jump" onClick={bottom}>
@@ -143,6 +172,7 @@ function Conversation({
   person,
   onRoom,
   assign,
+  detail,
   close,
   p,
   conn,
@@ -153,12 +183,18 @@ function Conversation({
   const hint = useId();
   const pending = room && isActive(room);
   const speakers = useMemo(() => [role.id], [role.id]);
+  const preview = useDelegationPreview(text, p.roles, speakers);
   const selection = useRoomModels(p, room, speakers);
   const config = selection.members[0].config;
   const runner = config.provider === 'claude' ? 'Claude Code' : 'Codex CLI';
   const connection = config.provider === 'claude' ? p.claude : conn;
   const disabled =
-    busy || loading || pending || !!selection.invalid || !connection?.connected || !text.trim();
+    busy ||
+    loading ||
+    pending ||
+    !!selection.invalid ||
+    (!preview && !connection?.connected) ||
+    !text.trim();
   useLayoutEffect(() => {
     const opener = document.activeElement;
     const panel = input.current?.closest('.direct-chat');
@@ -254,7 +290,7 @@ function Conversation({
           대화를 불러오는 중입니다.
         </div>
       ) : room ? (
-        <Messages key={room.id} room={room} role={role} />
+        <Messages key={room.id} room={room} role={role} roles={p.roles} detail={detail} />
       ) : (
         <div className="direct-intro">
           <Avatar id={role.id} look={role.look} size={74} />
@@ -292,6 +328,7 @@ function Conversation({
           </button>
         </div>
       ) : (
+        !preview &&
         !connection?.connected && (
           <div className="direct-progress offline" role="status">
             {connection?.pending ? (
@@ -321,7 +358,7 @@ function Conversation({
             aria-label="메시지"
             aria-describedby={hint}
             maxLength={8000}
-            rows={3}
+            rows={2}
             placeholder={pending ? '다음 메시지를 미리 적어 두세요' : '메시지를 입력하세요'}
             onChange={(event) => edit(event.target.value)}
             {...bindings}
@@ -348,7 +385,11 @@ function Conversation({
           </div>
         </div>
         <p id={hint} className="direct-caption">
-          읽기 전용 대화 · Enter 전송 · Shift+Enter 줄바꿈
+          <span aria-live="polite">
+            {preview ?? '“디자인팀에 화면 캡처 부탁해”라고 보내면 자동 배정'}
+          </span>
+          <br />
+          Enter 전송 · Shift+Enter 줄바꿈
         </p>
       </div>
     </section>
@@ -364,9 +405,10 @@ export function Direct({
   person,
   onRoom,
   assign,
+  detail,
   close,
   conn,
-}: Props<'p' | 'rooms' | 'act' | 'busy' | 'person' | 'onRoom' | 'assign' | 'conn'> & {
+}: Props<'detail' | 'p' | 'rooms' | 'act' | 'busy' | 'person' | 'onRoom' | 'assign' | 'conn'> & {
   roleId: string;
   close: () => void;
 }) {
@@ -379,7 +421,7 @@ export function Direct({
       key={key}
       draftKey={key}
       loading={!rooms}
-      {...{ p, conn, role, room, act, busy, person, onRoom, assign, close }}
+      {...{ p, conn, role, room, act, busy, person, onRoom, assign, detail, close }}
     />
   );
 }

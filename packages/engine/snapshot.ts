@@ -52,6 +52,7 @@ export function taskSnapshot({
   handoff,
   workPath: _path,
   area: _area,
+  origin: _origin,
   ...task
 }: EngineTask): Task {
   return {

@@ -18,12 +18,14 @@ export function deskFolder(
   p: EngineProject,
   role: Pick<AgentRole, 'id' | 'name' | 'custom'> | undefined,
   create = true,
+  submission?: { id: string; version: number },
 ): Folder {
   check(
     role?.id && [...p.roles, ...p.custom].some((r) => r.id === role.id),
     '등록된 직원을 선택하세요.',
   );
-  const bindings = p.guard || p.game ? [] : (p.bindings || []).filter((b) => b.id === role.id);
+  const bindings =
+    submission || p.guard || p.game ? [] : (p.bindings || []).filter((b) => b.id === role.id);
   const scope = bindings[0]?.path || '';
   if (scope) {
     if (create) {
@@ -39,6 +41,9 @@ export function deskFolder(
     .slice(0, 38)
     .toWellFormed();
   const dirs = [basename(base), suffix(p.id), (short || 'staff') + '-' + suffix(role.id)];
+  // Automatic image jobs never touch a bound project folder or reuse a
+  // previous submission, even when the agent reports the same file name.
+  if (submission) dirs.push('report-' + suffix(submission.id) + '-' + submission.version);
   let root = dirname(base);
   for (const dir of dirs) {
     root = join(root, dir);

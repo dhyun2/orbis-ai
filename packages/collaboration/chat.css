@@ -311,6 +311,9 @@
 .chat-actions {
   margin-top: 7px;
 }
+.chat-actions:empty {
+  display: none;
+}
 .chat-actions button {
   color: var(--chat-coral);
   gap: 4px;

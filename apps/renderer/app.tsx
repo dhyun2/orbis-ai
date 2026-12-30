@@ -1,5 +1,5 @@
 import { useStore } from 'zustand';
-import type { Snapshot, Task, Room, Mission, Entry as LedgerEntry } from '@studio/contracts';
+import type { Snapshot, Task, Room, Mission, Message, Entry as LedgerEntry } from '@studio/contracts';
 import type { ChatFocus } from '@studio/collaboration';
 import type { LucideIcon } from 'lucide-react';
 import type {
@@ -15,7 +15,17 @@ import { api, subscribe } from './api.ts';
 import { session, projectRows } from './store.ts';
 import { measure } from './telemetry.ts';
 import { PerformancePanel } from './PerformancePanel.tsx';
-import { memo, useCallback, useMemo, lazy, Suspense, useEffect, useRef, useState } from 'react';
+import {
+  type ReactNode,
+  memo,
+  useCallback,
+  useMemo,
+  lazy,
+  Suspense,
+  useEffect,
+  useRef,
+  useState,
+} from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   Telescope,
@@ -47,6 +57,7 @@ import './cloud.css';
 import './studio.css';
 
 const Chat = lazy(() => import('@studio/collaboration'));
+const ChatDelivery = lazy(() => import('./ChatDelivery.tsx'));
 const Manuscripts = lazy(() => import('./Manuscripts.tsx'));
 const Workspace = lazy(() => import('./Workspace.tsx'));
 const Research = lazy(() => import('./Research.tsx'));
@@ -294,6 +305,17 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
     [open, p],
   );
   const detail = useCallback((id: string, version?: number) => open('detail', { id, version }), [open]);
+  const deliveryProjectId = p?.id;
+  const renderDelivery = useCallback(
+    (message: Message, content: ReactNode) => (
+      <Suspense fallback={content}>
+        <ChatDelivery projectId={deliveryProjectId} message={message} detail={detail}>
+          {content}
+        </ChatDelivery>
+      </Suspense>
+    ),
+    [deliveryProjectId, detail],
+  );
   const assign = useCallback(
     (roleId = '', preset: Preset = {}) => open('task', { roleId, preset }),
     [open],
@@ -563,6 +585,7 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
                     key={p.id}
                     {...ctx}
                     onWatch={watchRoom}
+                    renderDelivery={renderDelivery}
                     focus={focus}
                     onFocus={onFocus}
                     onAssign={assign}

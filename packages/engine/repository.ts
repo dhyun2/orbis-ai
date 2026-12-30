@@ -7,6 +7,7 @@ import type { Records } from './domain.ts';
 export class RecordRepository {
   private readonly upsert;
   private readonly rows;
+  private readonly upsertDelivery;
   private readonly modified = new Map<string, number>();
   private readonly onChange?: (generation: number) => void;
   generation = 0;
@@ -15,6 +16,9 @@ export class RecordRepository {
       'PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, kind TEXT, data TEXT)',
     );
     this.upsert = db.prepare('INSERT OR REPLACE INTO items (id,kind,data) VALUES (?,?,?)');
+    this.upsertDelivery = db.prepare(
+      "INSERT OR REPLACE INTO items (id,kind,data) VALUES (?,'task',?),(?,'room',?)",
+    );
     this.rows = db.prepare('SELECT id,data FROM items WHERE kind=?');
     this.onChange = onChange;
   }
@@ -30,9 +34,15 @@ export class RecordRepository {
     this.upsert.run(value.id, kind, JSON.stringify(value));
     this.advance(value.id);
   }
-  advance(id?: string) {
+  // One SQLite statement and one generation keep assignments and reports
+  // together with their conversation even across an abrupt restart.
+  saveDelivery(task: Records['task'], room: Records['room']) {
+    this.upsertDelivery.run(task.id, JSON.stringify(task), room.id, JSON.stringify(room));
+    this.advance(task.id, room.id);
+  }
+  advance(...ids: string[]) {
     this.generation++;
-    if (id !== undefined) this.modified.set(id, this.generation);
+    for (const id of ids) this.modified.set(id, this.generation);
     this.onChange?.(this.generation);
   }
   changed(id: string, since: number) {

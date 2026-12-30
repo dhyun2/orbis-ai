@@ -11,7 +11,7 @@ const describe = (image: Artwork) =>
 type Queue = ReturnType<typeof imageQueue>;
 type View = { images: Artwork[]; position: number | null };
 
-function Preview({
+export function Preview({
   image,
   load,
   small = false,
@@ -66,7 +66,7 @@ function Preview({
   );
 }
 
-function Viewer({
+export function Viewer({
   view,
   load,
   close,

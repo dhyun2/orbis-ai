@@ -64,6 +64,7 @@ import {
   runClaude,
 } from '@studio/agents';
 import { folderBase, deskFolder, scopedProject } from './folders.ts';
+import { chatWorkPrompt, deliver, imageCount, notice } from './chat-work.ts';
 import { ReportStore } from './report-store.ts';
 import { handoff, recordDecision } from './handoff.ts';
 import { viewerPrompt, collectReport } from './reporting.ts';
@@ -78,6 +79,8 @@ import {
   validLook,
   isActive as active,
   maxSeats,
+  resolveDelegation,
+  type Delegation,
   writerRooms,
   usableSeat,
 } from '@studio/contracts';
@@ -468,7 +471,53 @@ export class Studio {
     this.save('entry', e);
     return e.id;
   }
+  private assignChat(
+    p: EngineProject,
+    room: Room,
+    text: string,
+    choice: NonNullable<Delegation<AgentRole>>,
+  ) {
+    finishRoom(room, 'idle');
+    if (choice.kind === 'clarify') {
+      notice(room, choice.reason);
+      return;
+    }
+    const { role, images, capture } = choice;
+    const message = room.messages.at(-1);
+    check(message?.roleId === 'director', '디렉터의 요청을 확인하세요.');
+    try {
+      check(
+        !this.tasks.some(
+          (t) =>
+            active(t) && t.origin?.roomId === room.id && t.roleId === role.id && t.request === text,
+        ),
+        '같은 요청을 이미 진행 중이에요. 결과가 나오면 여기에 올릴게요.',
+      );
+      if (images)
+        check(
+          role.canWrite && role.provider === 'codex',
+          role.name + ' 직원은 읽기 전용이에요. 파일을 작성할 수 있는 Codex 직원을 지정해 주세요.',
+        );
+      const task = this.prepareTask(
+        p,
+        role.id,
+        text.replace(/\s+/gu, ' ').slice(0, 100),
+        text,
+        {
+          origin: { roomId: room.id, messageId: message.id, images, capture },
+          desk: images,
+        },
+        images,
+      );
+      deliver(room, task, 'assigned');
+      return task;
+    } catch (error) {
+      if (!(error instanceof InputError)) throw error;
+      notice(room, error.message);
+    }
+  }
   handleRoom(p: EngineProject, d: RoomChange) {
+    let assigned: EngineTask | undefined;
     const fresh = d.action === 'room';
     const room = fresh
       ? newRoom(p.id, field(d.title, 120, '대화 제목'), speakers(p, d.roleIds))
@@ -504,6 +553,13 @@ export class Studio {
           Object.keys(overrides).every((k) => ids.includes(k)),
         '이번에 발언할 직원의 모델만 지정하세요.',
       );
+      const mode = d.mode ?? (fresh && ids.length > 1 ? 'independent' : 'discussion');
+      check(['independent', 'discussion'].includes(mode), '회의 방식을 선택하세요.');
+      const text = field(d.text, 8000, '대화 내용');
+      const delegation =
+        mode === 'discussion' && !room.missionId
+          ? resolveDelegation(text, [...p.roles, ...p.custom], ids)
+          : null;
       const models = { ...room.models };
       for (const id of ids) {
         if (Object.hasOwn(overrides, id)) {
@@ -520,14 +576,16 @@ export class Studio {
             models[id] = agentConfig(config);
           }
         }
-        this.available(p, id, Object.hasOwn(models, id) ? models[id] : undefined);
+        if (!delegation) this.available(p, id, Object.hasOwn(models, id) ? models[id] : undefined);
       }
-      const mode = d.mode ?? (fresh && ids.length > 1 ? 'independent' : 'discussion');
-      check(['independent', 'discussion'].includes(mode), '회의 방식을 선택하세요.');
-      startRound(room, ids, field(d.text, 8000, '대화 내용'), mode);
+      startRound(room, ids, text, mode);
       room.models = models;
+      if (delegation) assigned = this.assignChat(p, room, text, delegation);
     }
-    this.save('room', room);
+    if (assigned) {
+      this.records.saveDelivery(assigned, room);
+      this.tasks.push(assigned);
+    } else this.save('room', room);
     if (fresh) this.rooms.push(room);
     if (fresh || d.action === 'say') this.pump();
     return room.id;
@@ -708,7 +766,7 @@ export class Studio {
       check(!active(t), '이미 진행 중인 업무입니다.');
       const role = [...p.roles, ...p.custom].find((r) => r.id === t.roleId);
       check(role, '프로젝트에 이 담당자가 없습니다. 역할을 다시 확인하세요.');
-      this.queue(
+      this.prepareRun(
         t,
         p,
         role,
@@ -716,6 +774,8 @@ export class Studio {
         field(d.feedback, 8000, '피드백'),
         d.desk === true && d.write === true,
       );
+      this.saveRun(t, 'assigned');
+      this.pump();
     } else throw new InputError('알 수 없는 요청입니다.');
     if (t.summary && mission && d.action === 'accept') {
       mission.status = t.status;
@@ -730,6 +790,20 @@ export class Studio {
     request: string,
     extra: TaskOptions = {},
     write = false,
+  ) {
+    const task = this.prepareTask(p, roleId, title, request, extra, write);
+    this.save('task', task);
+    this.tasks.push(task);
+    this.pump();
+    return task.id;
+  }
+  private prepareTask(
+    p: EngineProject,
+    roleId: string,
+    title: string,
+    request: string,
+    extra: TaskOptions,
+    write: boolean,
   ) {
     const role = [...p.roles, ...p.custom].find((r) => r.id === roleId);
     check(role, '담당자를 다시 확인하세요.');
@@ -749,10 +823,10 @@ export class Studio {
       ...extra,
     };
 
-    this.queue(t, p, role, write, '');
-    return t.id;
+    this.prepareRun(t, p, role, write, '');
+    return t;
   }
-  queue(
+  private prepareRun(
     t: EngineTask,
     p: EngineProject,
     role: AgentRole,
@@ -775,7 +849,9 @@ export class Studio {
         !p.game &&
         !editGuard(p.path));
     if (desk) {
-      const dest = this.desk(p, role);
+      const dest = t.origin?.images
+        ? deskFolder(this.workspaces, p, role, false, { id: t.id, version: t.runs.length + 1 })
+        : this.desk(p, role);
       check(t.scope === dest.scope, '담당 폴더가 변경되었습니다. 새 업무로 요청하세요.');
       if (write) check(role.canWrite && role.provider === 'codex', '이 담당자는 검토 전용입니다.');
       if (dest.scope && write) validateScope(p, role, dest.scope);
@@ -816,9 +892,6 @@ export class Studio {
     t.runs.push(run);
     t.status = 'queued';
     t.updated = run.created;
-    this.save('task', t);
-    if (run.version === 1) this.tasks.push(t);
-    this.pump();
   }
   pump() {
     if (this.stopping) return;
@@ -919,7 +992,11 @@ export class Studio {
   async execute(t: EngineTask, p: EngineProject, run: EngineRun, signal: AbortSignal) {
     try {
       check(folder(p.path) === p.path, '프로젝트 경로가 변경됐습니다.');
-      const desk = t.desk ? this.desk(p, run.role) : null;
+      const desk = t.origin?.images
+        ? deskFolder(this.workspaces, p, run.role, true, { id: t.id, version: run.version })
+        : t.desk
+          ? this.desk(p, run.role)
+          : null;
       if (desk) check(desk.scope === t.scope, '담당 폴더가 변경되었습니다.');
       const scoped = desk ? scopedProject(p, run.role, desk) : { p, path: t.scope };
       const cwd = desk?.root || taskRoot(this, p, t, run.write);
@@ -950,7 +1027,9 @@ export class Studio {
         prompt:
           t.control || t.audit || t.handoff
             ? prompt
-            : prompt + '\n\n' + viewerPrompt(run.role, run.write),
+            : [prompt, chatWorkPrompt(t, p.path, run.write), viewerPrompt(run.role, run.write)]
+                .filter(Boolean)
+                .join('\n\n'),
         deskLabel: desk && !desk.scope ? run.role.name + ' 개인 폴더' : undefined,
         write: run.write,
         signal,
@@ -990,6 +1069,14 @@ export class Studio {
       }
       run.threadId = result.threadId;
       run.usage = result.usage;
+      if (t.origin?.images && run.write && !imageCount(run)) {
+        this.finish(
+          t,
+          'failed',
+          '저장된 이미지가 없어요. 보고서에서 캡처 환경과 첨부 결과를 확인해 주세요.',
+        );
+        return;
+      }
       const worker = t.missionId && !t.control && !t.summary && run.version === 1;
       this.finish(t, worker ? 'submitted' : 'review');
     } catch (e) {
@@ -1015,6 +1102,18 @@ export class Studio {
     run.status = t.status = status;
     run.ended = t.updated = now();
     run.error = error;
+    this.saveRun(t, 'report');
+  }
+  private saveRun(t: EngineTask, phase: 'assigned' | 'report') {
+    const origin = t.origin;
+    if (origin) {
+      const room = this.rooms.find((r) => r.projectId === t.projectId && r.id === origin.roomId);
+      if (room && room.messages.some((m) => m.id === origin.messageId && m.roleId === 'director')) {
+        deliver(room, t, phase);
+        this.records.saveDelivery(t, room);
+        return;
+      }
+    }
     this.save('task', t);
   }
   snapshot(since = -1): Snapshot {

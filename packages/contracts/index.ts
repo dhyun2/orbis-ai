@@ -1,3 +1,4 @@
+export * from './delegation.ts';
 export { ownershipIndex } from './ownership.ts';
 import type { Snapshot } from './domain.ts';
 export type * from './domain.ts';
