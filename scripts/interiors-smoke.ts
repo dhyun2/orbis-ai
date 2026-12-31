@@ -56,9 +56,6 @@ try {
   assert.equal(writer.roles.length, 5);
   assert.equal(writer.path, await realpath(join(root, 'novel')));
   await shot('writer-home');
-  // Exercise the separate forest floor and its horizontal camera.
-  await button('사무실 설정').click();
-  await button('숲속').click();
   await button('집필실 꾸미기').click();
   await button('오른쪽 확장').click();
   await button('왼쪽 확장').click();
@@ -76,14 +73,15 @@ try {
   assert(await page.locator('.modal-body').evaluate((el) => el.scrollHeight <= el.clientHeight + 1));
   await button('확장하고 저장').click();
   await button('달빛 다락 꾸미기').waitFor();
-  assert.equal(await page.locator('.campus-desk').count(), 18);
+  const writerSeats = page.locator('.plaza .campus-desk[aria-label^="작가실 "]');
+  assert.equal(await writerSeats.count(), 18);
   const world = page.locator('.campus-track');
-  const offset = () => world.evaluate((el) => getComputedStyle(el).transform);
+  const offset = () => world.evaluate((el) => el.getBoundingClientRect().left);
   const first = await offset();
-  await button('왼쪽 방 보기').click();
+  await button('왼쪽 구역 보기').click();
   assert.notEqual(await offset(), first);
-  await button('오른쪽 방 보기').click();
-  await button('13번 빈자리').click();
+  await button('오른쪽 구역 보기').click();
+  await button('작가실 13번 빈자리').click();
   await dialog.locator('select').first().selectOption('novelist');
   await button('선택한 자리로 이동').click();
   await dialog.waitFor({ state: 'hidden' });
@@ -101,7 +99,7 @@ try {
   await button('취소').click();
   await button('더보기').click();
   await button('원래 프로젝트로 이동').click();
-  assert.equal(await page.locator('.campus-desk').count(), 12);
+  assert.equal(await page.locator('.campus-desk').count(), 30);
   await button('더보기').click();
   await button('작가실로 이동').click();
   await page.reload();
@@ -114,31 +112,19 @@ try {
   assert.equal(f.rooms[4].accent, '#735595');
   assert.equal(data.projects.length, 2);
   assert.deepEqual(await readdir(path), []);
-  await button('사무실 설정').click();
-  await button('픽셀').click();
-  await button('다음 →').click();
-  await page.locator('.ais-desk').first().waitFor();
-  assert.equal(await page.locator('.ais-desk').count(), 6);
-  await button('사무실 설정').click();
-  await button('3D').click();
-  await button('다음 →').click();
-  await page.locator('.loft .ais-desk').first().waitFor();
-  assert.equal(await page.locator('.loft .ais-desk').count(), 6);
-  await button('사무실 설정').click();
-  await button('숲속').click();
   await button('사무실 꾸미기').click();
   for (let i = 0; i < 5; i++) await button(i % 2 ? '오른쪽 확장' : '왼쪽 확장').click();
   assert(await button('왼쪽 확장').isDisabled());
   await shot('writer-max');
   await button('확장하고 저장').click();
   await dialog.waitFor({ state: 'hidden' });
-  assert.equal(await page.locator('.campus-desk').count(), 48);
-  await button('46번 빈자리').click();
+  assert.equal(await writerSeats.count(), 48);
+  await button('작가실 46번 빈자리').click();
   assert.equal(await page.locator('.desks-mini [aria-pressed=true] small').innerText(), '46');
   await shot('writer-seats');
   assert.deepEqual(errors, []);
   console.log(
-    'Electron 통과 · 작가실 분리, 방별 인테리어, 좌우 확장, 재접속, 좌석 이동, 카메라, 3D·픽셀 추가 좌석, 최대 48석',
+    'Electron 통과 · 작가실 분리, 방별 인테리어, 좌우 확장, 재접속, 좌석 이동, 카메라, 공유층 추가 좌석, 최대 48석',
   );
 } finally {
   await app?.close();

@@ -23,3 +23,6 @@ export function subscribe() {
 
 export const onDraftFlush = (handler: () => Promise<void> | void) =>
   window.studio.onDraftFlush(handler);
+
+export const readChatImage = (roomId: string, messageId: string, id: string) =>
+  api<string>({ action: 'chatImage', roomId, messageId, id });

@@ -1,12 +1,12 @@
 import type { Props, Select, ModalDetails } from './context.ts';
-import type { Floor } from '@studio/contracts';
+import type { Floor, Role } from '@studio/contracts';
 type Interior = Floor['rooms'][number];
 type Direction = Floor['wings'][number];
 type Confirmation =
   | { op: 'remove'; moves: ReturnType<typeof roomMoves> }
   | { op: 'shrink'; moves?: never };
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   Plus,
@@ -25,6 +25,7 @@ import {
   floorFinishes,
   furniture,
   maxWings,
+  pairedOffice,
   roomDefaults,
   roomMoves,
   removableWing,
@@ -32,7 +33,8 @@ import {
   validInterior,
   wingWidth,
 } from '@studio/contracts';
-import { floorPlan, paintRoomPreview } from '@studio/office/interiors';
+import { Avatar } from '@studio/office';
+import { floorPlan, paintRoomPreview, plazaPlan, paintPlaza } from '@studio/office/interiors';
 import './interiors.css';
 
 function Preview({ room, lower }: { room: Interior; lower: boolean }) {
@@ -47,6 +49,50 @@ function Preview({ room, lower }: { room: Interior; lower: boolean }) {
   return <canvas width="193" height="129" aria-label="선택한 방 미리보기" ref={canvas} />;
 }
 
+function TeamPreview({ floor, roles, room }: { floor: Floor; roles: Role[]; room: Interior }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const plan = useMemo(() => {
+    // Only the original bays are needed to draw the shared office preview.
+    const seats = floor.seats.slice(0, 12);
+    const byId = new Map(roles.map((r) => [r.id, r]));
+    return plazaPlan([
+      {
+        projectId: floor.id,
+        name: floor.name,
+        writer: false,
+        floor: { ...floor, seats, rooms: [room, ...floor.rooms.slice(1, 4)], wings: [] },
+        roles: seats.map((id) => (id ? (byId.get(id) ?? null) : null)),
+      },
+    ]);
+  }, [floor, roles, room]);
+  const slot = plan.suites[0].rooms[0];
+  useLayoutEffect(() => {
+    const ctx = canvas.current?.getContext('2d');
+    if (!ctx) return;
+    ctx.save();
+    ctx.translate(-slot.x, -slot.y);
+    paintPlaza(ctx, plan);
+    ctx.restore();
+  }, [plan, slot]);
+  return (
+    <div className="team-preview">
+      <canvas width={512} height={272} ref={canvas} aria-label="선택한 방 미리보기" />
+      {slot.desks.map(
+        ({ key, x, y, role }) =>
+          role && (
+            <span
+              key={key}
+              title={role.name}
+              style={{ left: ((x - slot.x) * 100) / 512 + '%', top: ((y - slot.y) * 100) / 272 + '%' }}
+            >
+              <Avatar id={role.id} look={role.look} size="100%" transparent />
+            </span>
+          ),
+      )}
+    </div>
+  );
+}
+
 export function Interiors({
   p,
   floorId,
@@ -58,11 +104,18 @@ export function Interiors({
   open,
 }: Props<'p' | 'act' | 'busy' | 'show' | 'open'> & Pick<ModalDetails, 'floorId' | 'start' | 'onDone'>) {
   const base = p.floors.find((f) => f.id === floorId) ?? p.floors[0];
-  const [original] = useState(base);
+  const paired = pairedOffice(base, p.roles);
+  const [original] = useState(() =>
+    paired
+      ? { ...base, rooms: base.rooms.map((r, i) => (i === 0 ? { ...r, name: paired.name } : r)) }
+      : base,
+  );
   const [rooms, setRooms] = useState(original.rooms);
-  const [index, choose] = useState(start);
+  const [selected, choose] = useState(start);
+  const index = paired && selected === 1 ? 0 : selected;
+  const wide = index === 0 && paired;
   const [confirmation, ask] = useState<Confirmation | null>(null);
-  const count = rooms.filter((r) => !r.removed).length;
+  const bays = rooms.filter((r) => !r.removed).length;
   const changed =
     rooms.length !== original.rooms.length ||
     rooms.some((r, i) => JSON.stringify(r) !== JSON.stringify(original.rooms[i]));
@@ -72,8 +125,9 @@ export function Interiors({
   const wings = [...original.wings, ...add];
   const plan = floorPlan(wings);
   const atLimit = wings.length === maxWings;
+  const endSeat = wide ? 6 : index * 3 + 3;
   const seats = base.seats
-    .slice(index * 3, index * 3 + 3)
+    .slice(index * 3, endSeat)
     .map((id) => p.roles.find((r) => r.id === id)?.name)
     .filter(Boolean);
   function change(patch: Partial<Interior>) {
@@ -92,6 +146,7 @@ export function Interiors({
     if (index >= rooms.length - 2) choose(steps.at(-1)?.previous ?? 0);
   }
   function editRoom(op: Confirmation['op'] | 'restore', fresh = false) {
+    if (wide) return;
     const revision = original.revision ?? 0;
     act(
       'editRoom',
@@ -132,7 +187,8 @@ export function Interiors({
     );
   }
   const lower = plan.rooms[index].y > 100;
-  const col = (x: number) => 1 + (x - 40 - plan.left) / wingWidth;
+  const col = (x: number) => 1 + (x - 40 - plan.left) / wingWidth - (paired && x > 224 ? 1 : 0);
+  const hub = paired ? wings.length + 3 : col(224);
   const reset = () => change(original.rooms[index] ?? roomDefaults(index));
   if (confirmation) {
     const { op, moves } = confirmation;
@@ -158,8 +214,11 @@ export function Interiors({
                   <ul>
                     {moves.map((m) => {
                       const floor = p.floors.find((f) => f.id === m.floorId);
+                      const shared = floor && m.index < 6 && pairedOffice(floor, p.roles);
                       const destination = floor
-                        ? floor.name + ' · ' + floor.rooms[Math.floor(m.index / 3)].name
+                        ? floor.name +
+                          ' · ' +
+                          (shared ? shared.name : floor.rooms[Math.floor(m.index / 3)].name)
                         : '새 층 추가';
                       return (
                         <li key={m.id}>
@@ -197,7 +256,7 @@ export function Interiors({
           {p.floors.indexOf(base) + 1}F　{base.name}
         </b>
         <span>
-          {count}개 방 · {count * 3}석
+          {bays - (paired ? 1 : 0)}개 방 · {bays * 3}석
         </span>
         {add.length > 0 && (
           <button disabled={busy} onClick={undo}>
@@ -224,13 +283,15 @@ export function Interiors({
           className="floor-sketch"
           style={{ gridTemplateColumns: 'repeat(' + (wings.length + 3) + ', minmax(0,1fr))' }}
         >
-          <span style={{ gridColumn: col(224), gridRow: 1 }} title="회의실">
+          <span style={{ gridColumn: hub, gridRow: 1 }} title="회의실">
             <DoorOpen />
           </span>
-          <span style={{ gridColumn: col(224), gridRow: 2 }} title="라운지">
+          <span style={{ gridColumn: hub, gridRow: 2 }} title="라운지">
             <Coffee />
           </span>
           {plan.rooms.map(({ x, y, index: i }) => {
+            if (paired && i === 1) return null;
+            const combined = paired && i === 0;
             const r = rooms[i];
             const name = r.name.trim() || '이름 입력';
             const label = r.removed
@@ -240,14 +301,14 @@ export function Interiors({
                 : name;
             const title = r.removed
               ? i + 1 + '번 공용 공간 · 방 복원 또는 추가'
-              : name + ' · ' + (i * 3 + 1) + '~' + (i * 3 + 3) + '번 자리';
+              : name + ' · ' + (i * 3 + 1) + '~' + (combined ? 6 : i * 3 + 3) + '번 자리';
             return (
               <button
                 key={i}
                 className={r.removed ? 'open-plot' : undefined}
                 style={
                   {
-                    gridColumn: col(x),
+                    gridColumn: combined ? col(x) + ' / span 2' : col(x),
                     gridRow: y > 100 ? 2 : 1,
                     '--tint': r.accent
                       ? 'color-mix(in srgb,' + r.accent + ',white 44%)'
@@ -280,14 +341,22 @@ export function Interiors({
       <div className="studio-tray">
         <div>
           <div className="studio-preview">
-            <Preview room={room.removed ? { ...room, removed: false } : room} lower={lower} />
+            {wide ? (
+              <TeamPreview floor={base} roles={p.roles} room={room} />
+            ) : (
+              <Preview room={room.removed ? { ...room, removed: false } : room} lower={lower} />
+            )}
             <strong>{room.removed ? '복원 미리보기 · ' + room.name : room.name || '이름 입력'}</strong>
           </div>
           <div className="room-occupants">
             <Armchair />
-            {index * 3 + 1}~{index * 3 + 3}번　
+            {index * 3 + 1}~{endSeat}번　
             <span title={seats.join(', ')}>
-              {room.removed ? '공용 공간' : seats.join(' · ') || '빈자리 3석'}
+              {wide
+                ? '팀장 1명 · 팀원 ' + wide.members.length + '명'
+                : room.removed
+                  ? '공용 공간'
+                  : seats.join(' · ') || '빈자리 3석'}
             </span>
           </div>
         </div>
@@ -397,7 +466,7 @@ export function Interiors({
         )}
       </div>
       <div className="studio-confirm">
-        {!room.removed && index < original.rooms.length && (
+        {!wide && !room.removed && index < original.rooms.length && (
           <button
             className="remove-room"
             disabled={busy || changed}
@@ -409,11 +478,13 @@ export function Interiors({
         <small>
           {rooms.some((r) => !validInterior(r))
             ? '각 방에 이름을 입력해 주세요.'
-            : changed
-              ? '삭제·복원 전 변경사항을 먼저 저장해 주세요.'
-              : room.removed
-                ? '보관한 방을 복원하거나 새로 만들 수 있어요.'
-                : '방을 여러 개 꾸민 뒤 한 번에 저장할 수 있어요.'}
+            : wide
+              ? '방 전체에 같은 꾸미기가 적용돼요.'
+              : changed
+                ? '삭제·복원 전 변경사항을 먼저 저장해 주세요.'
+                : room.removed
+                  ? '보관한 방을 복원하거나 새로 만들 수 있어요.'
+                  : '방을 여러 개 꾸민 뒤 한 번에 저장할 수 있어요.'}
         </small>
         <button className="secondary" disabled={busy} onClick={() => open(null)}>
           취소

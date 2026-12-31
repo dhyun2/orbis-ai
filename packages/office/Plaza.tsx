@@ -1,10 +1,14 @@
+import { pairedOffice } from '@studio/contracts';
 import { compactRoleName, ProviderBadge } from './ProviderBadge.tsx';
 import { useMeetingWalk, type Attendee } from './MeetingWalk.tsx';
-import type { LiveTable } from './model.ts';
+import type { LiveTable, Point } from './model.ts';
+import { useSpaceChat } from './useSpaceChat.ts';
 import { indexActivity } from './Activity.ts';
-import type { Desk as Seat, DeskActivity, OfficeProps, OfficeAction, Suite } from './model.ts';
+import type { Desk as Seat, DeskActivity, PlazaProps, OfficeAction, Suite } from './model.ts';
 import {
   memo,
+  lazy,
+  Suspense,
   type CSSProperties,
   useCallback,
   useRef,
@@ -23,13 +27,15 @@ import {
   Gamepad2,
   Plus,
   Building2,
+  Crown,
 } from 'lucide-react';
 import { Avatar } from './Animals.tsx';
 import { useWalk, StationCard } from './WalkSurface.tsx';
-import { plazaPlan, type PlazaPlan } from './PlazaPlan.ts';
+import { deskTitle, plazaPlan, type PlazaPlan } from './PlazaPlan.ts';
 import { paintPlaza } from './PlazaArt.ts';
 import { usePlazaCamera } from './PlazaCamera.tsx';
 import './plaza.css';
+const PlazaMap = lazy(() => import('./PlazaMap.tsx'));
 
 const xy = (x: number, y: number) => ({ left: x + 'em', top: y + 'em' });
 
@@ -80,8 +86,10 @@ const Desk = memo(function Desk({
   walk,
   act,
 }: DeskProps) {
-  const { x, y, role, index } = desk;
+  const { x, y, index, lead, role } = desk;
+  const titleName = deskTitle(desk);
   const thought =
+    !lead &&
     !away &&
     !returning &&
     !quiet &&
@@ -102,17 +110,18 @@ const Desk = memo(function Desk({
           ? '보고 도착'
           : '';
   const title = role
-    ? role.name + ' · ' + (state || label) + '\n' + (taskTitle || role.description)
+    ? titleName + ' · ' + (state || label) + '\n' + (taskTitle || role.description)
     : index + 1 + '번 자리 배정';
   return (
     <button
       className={'campus-desk ' + (role ? (away || busy ? 'busy' : review ? 'mail' : '') : 'vacant')}
       style={{ ...xy(x, y), '--phase': -(index * 1.84) + 's' } as CSSProperties}
       title={suite.name + ' · ' + title}
-      aria-label={suite.name + ' ' + (role ? role.name + ' 자리' : index + 1 + '번 빈자리')}
+      aria-label={suite.name + ' ' + (role ? titleName + ' 자리' : index + 1 + '번 빈자리')}
+      data-lead={lead || undefined}
       aria-pressed={selected}
       data-away={away}
-      data-front={index % 3 === 2}
+      data-front={!!lead || index % 3 === 2}
       onClick={() =>
         meetingId ? act(suite, 'room', meetingId) : role ? walk(desk) : act(suite, 'seat', index)
       }
@@ -126,10 +135,11 @@ const Desk = memo(function Desk({
             </div>
           )}
           <span className="plaque">
+            {lead && <Crown className="leader-symbol" />}
             <span className="desk-name">
               {state && <i />}
-              <span className="desk-full">{role.name}</span>
-              <span className="desk-short">{compactRoleName(role)}</span>
+              <span className="desk-full">{titleName}</span>
+              <span className="desk-short">{lead ? titleName : compactRoleName(role)}</span>
             </span>
             <ProviderBadge projectId={suite.projectId} role={role} />
           </span>
@@ -149,7 +159,7 @@ const Desk = memo(function Desk({
     </button>
   );
 });
-type AtriumProps = Pick<OfficeProps, 'onMeeting' | 'onLift'> & {
+type AtriumProps = Pick<PlazaProps, 'onMeeting' | 'onLift'> & {
   x: number;
   meeting?: LiveTable;
   company: string;
@@ -185,12 +195,18 @@ function SharedFloor({
   viewRoom,
   onOfficeAction,
   onSelectCompany,
+  onNavigate,
   quiet,
+  directRoleId,
+  onLeaveDesk,
+  questions,
   onLift,
   onMeeting,
   watchingMeeting,
-}: OfficeProps) {
+}: PlazaProps) {
   const plan = useMemo(() => plazaPlan(tenants), [tenants]);
+  const [mapAt, setMapAt] = useState<Point | null>(null);
+  const mapDestination = useRef<Seat | null>(null);
   const avatar = useRef<HTMLDivElement>(null),
     visit = useRef<((index: number) => void) | null>(null);
   const action = useRef(onOfficeAction);
@@ -269,22 +285,30 @@ function SharedFloor({
     );
     return plan.desks.map((d) => {
       const { suite, activity, meeting } = companies.get(d.projectId)!;
+      const role = d.role;
       return {
         ...d,
+        role,
         suite,
         company: suite.name,
-        ...activity(d.role),
-        away: !!(d.role && meeting && attendees.some((a) => a.desk === d)),
+        ...activity(role),
+        away: !!(
+          role &&
+          meeting &&
+          attendees.some((a) => a.projectId === d.projectId && a.role.id === role.id)
+        ),
       };
     });
   }, [plan, otherActivity, attendees]);
   const active = stations.find((d) => d.key === selected);
-  const { waypoint, navigate, point } = useWalk({
+  const chattingHere = active?.projectId === projectId && active.role?.id === directRoleId;
+  const { waypoint, navigate, point, nearby, stopHere } = useWalk({
     plan,
     avatar,
     scene,
     camera,
     onNear: set,
+    onKeyboardMove: directRoleId ? onLeaveDesk : undefined,
     nearest: (at) => plan.nearby(at)?.key ?? null,
     onInteract: (at) => {
       if (active?.away && active.role) {
@@ -298,6 +322,19 @@ function SharedFloor({
       }
     },
   });
+  useSpaceChat(quiet || !!mapAt, () => {
+    const key = nearby();
+    const desk = stations.find((s) => s.key === key);
+    const role = desk?.role;
+    if (desk && role && !desk.away) return () => act(desk.suite, 'chat', role.id);
+  });
+  // Wait for the modal to unmount before focusing the walking surface.
+  useLayoutEffect(() => {
+    if (mapAt || !mapDestination.current) return;
+    const desk = mapDestination.current;
+    mapDestination.current = null;
+    navigate(desk.approach);
+  }, [mapAt, navigate]);
   const walk = useCallback(
     (d: Seat) => {
       set(d.key);
@@ -328,7 +365,7 @@ function SharedFloor({
         ? Gamepad2
         : Building2;
     const current = suite === mine;
-    const group = stations.filter((d) => d.suite === suite && d.role);
+    const group = stations.filter((d) => d.suite === suite && d.occupied);
     const working = group.filter((d) => d.active || d.away).length;
     return (
       <div key={suite.projectId}>
@@ -356,12 +393,13 @@ function SharedFloor({
           {working > 0 && <em>{working}명 활동 중</em>}
         </button>
         {suite.rooms.map(
-          ({ x, y, index, style }) =>
+          ({ x, y, index, style, hidden, width = 256 }) =>
+            !hidden &&
             !style.removed && (
               <button
                 key={index}
                 className="room-sign"
-                style={xy(x + 128, y + 16)}
+                style={xy(x + width / 2, y + 16)}
                 title={suite.name + ' · ' + style.name + ' 꾸미기'}
                 aria-label={(current ? '' : suite.name + ' ') + style.name + ' 꾸미기'}
                 onClick={() => act(suite, 'decorate', index)}
@@ -374,91 +412,136 @@ function SharedFloor({
     );
   };
   return (
-    <section
-      ref={host}
-      className="campus plaza"
-      aria-label="공유층. 바닥을 눌러 걷거나 끌어 둘러보세요. 휠로 확대하고 직원 곁에서 E로 대화합니다."
-    >
-      <div className="campus-track" ref={track} style={{ '--length': plan.width } as CSSProperties}>
-        <FloorArt plan={plan} />
-        <div
-          className="campus-scene"
-          ref={scene}
-          onClick={(e) => {
-            if (e.target === scene.current) {
-              set(null);
-              navigate(point(e));
-            }
-          }}
-        >
-          {plan.suites.map(direction)}
-          {plan.hubs.map(({ x }) => (
-            <Atrium
-              key={x}
-              x={x + 128}
-              meeting={tables.get(x)?.meeting}
-              company={tables.get(x)?.suite.name ?? mine.name}
-              onMeeting={() => enter(x)}
-              onLift={onLift}
-            />
-          ))}
-          {stations.map((s, i) => (
-            <Desk
-              quiet={quiet}
-              key={s.key}
-              desk={plan.desks[i]}
-              suite={s.suite}
-              selected={selected === s.key}
-              away={s.away}
-              meetingId={s.role ? away.get(s.projectId + '/' + s.role.id)?.roomId : undefined}
-              returning={!!s.role && back.has(s.projectId + '/' + s.role.id)}
-              busy={s.active}
-              review={s.review}
-              chat={s.chat}
-              label={s.label}
-              taskTitle={s.current?.title}
-              walk={walk}
-              act={act}
-            />
-          ))}
-          {actors}
-          {waypoint && <i className="where" style={xy(waypoint.x, waypoint.y)} />}
-          <div className="campus-me" ref={avatar} style={xy(plan.origin.x, plan.origin.y)}>
-            <Avatar id="director" size="100%" transparent />
-            <b>나</b>
+    <>
+      <section
+        ref={host}
+        className="campus plaza"
+        aria-label="공유층. 바닥을 눌러 걷거나 끌어 둘러보세요. 휠로 확대하고 직원 곁에서 스페이스바 또는 E로 대화합니다."
+      >
+        <div className="campus-track" ref={track} style={{ '--length': plan.width } as CSSProperties}>
+          <FloorArt plan={plan} />
+          <div
+            className="campus-scene"
+            ref={scene}
+            tabIndex={-1}
+            onClick={(e) => {
+              if (e.target === scene.current) {
+                set(null);
+                navigate(point(e));
+              }
+            }}
+          >
+            {plan.suites.map(direction)}
+            {plan.hubs.map(({ x }) => (
+              <Atrium
+                key={x}
+                x={x + 128}
+                meeting={tables.get(x)?.meeting}
+                company={tables.get(x)?.suite.name ?? mine.name}
+                onMeeting={() => enter(x)}
+                onLift={onLift}
+              />
+            ))}
+            {stations.map((s, i) => (
+              <Desk
+                quiet={quiet || !!directRoleId}
+                key={s.key}
+                desk={plan.desks[i]}
+                suite={s.suite}
+                selected={selected === s.key}
+                away={s.away}
+                meetingId={s.role ? away.get(s.projectId + '/' + s.role.id)?.roomId : undefined}
+                returning={!!s.role && back.has(s.projectId + '/' + s.role.id)}
+                busy={s.active}
+                review={s.review}
+                chat={s.chat}
+                label={s.label}
+                taskTitle={s.current?.title}
+                walk={walk}
+                act={act}
+              />
+            ))}
+            {!!questions?.size &&
+              stations.map((s) => {
+                const role = s.role;
+                if (!role || s.projectId !== projectId) return null;
+                const question = questions.get(role.id);
+                if (!question) return null;
+                return (
+                  <button
+                    key={s.key}
+                    type="button"
+                    className="desk-question"
+                    style={xy(s.x - 27, s.y - 45)}
+                    aria-label={deskTitle(s) + ' 질문에 답하기'}
+                    aria-description={question}
+                    title={question}
+                    onClick={() => act(s.suite, 'chat', role.id)}
+                  >
+                    <span aria-hidden="true">?</span>
+                  </button>
+                );
+              })}
+            {actors}
+            {waypoint && <i className="where" style={xy(waypoint.x, waypoint.y)} />}
+            <div className="campus-me" ref={avatar} style={xy(plan.origin.x, plan.origin.y)}>
+              <Avatar id="director" size="100%" transparent />
+              <b>나</b>
+            </div>
           </div>
         </div>
-      </div>
-      <button className="pan-west" aria-label="왼쪽 구역 보기" onClick={cmd('step', -1)}>
-        <ChevronLeft />
-      </button>
-      <button className="pan-east" aria-label="오른쪽 구역 보기" onClick={cmd('step', 1)}>
-        <ChevronRight />
-      </button>
-      {tools}
-      {active?.role && !active.away && !quiet && (
-        <StationCard
-          s={active}
-          close={() => set(null)}
-          onRole={(id) => act(active.suite, 'profile', id)}
-          onChat={(id) => act(active.suite, 'chat', id)}
-          onTask={(id) => {
-            if (id !== 'oversight') return act(active.suite, 'task', id);
-            const mission = otherActivity.get(active.projectId)?.mission;
-            if (mission) act(active.suite, 'mission', mission.id);
-          }}
-          onResearch={(id) => act(active.suite, 'research', id)}
-          onAssign={(id) => act(active.suite, 'assign', id)}
-          onSeat={(index) => act(active.suite, 'seat', index)}
-        />
+        <button className="pan-west" aria-label="왼쪽 구역 보기" onClick={cmd('step', -1)}>
+          <ChevronLeft />
+        </button>
+        <button className="pan-east" aria-label="오른쪽 구역 보기" onClick={cmd('step', 1)}>
+          <ChevronRight />
+        </button>
+        {tools(() => {
+          onNavigate();
+          setMapAt(stopHere());
+        })}
+        {active?.role && !active.away && !quiet && !chattingHere && (
+          <StationCard
+            s={active}
+            arrived={!waypoint && !mapAt}
+            close={() => set(null)}
+            onRole={(id) => act(active.suite, 'profile', id)}
+            onChat={(id) => act(active.suite, 'chat', id)}
+            onTask={(id) => {
+              if (id !== 'oversight') return act(active.suite, 'task', id);
+              const mission = otherActivity.get(active.projectId)?.mission;
+              if (mission) act(active.suite, 'mission', mission.id);
+            }}
+            onResearch={(id) => act(active.suite, 'research', id)}
+            onSeat={(index) => act(active.suite, 'seat', index)}
+          />
+        )}
+      </section>
+      {mapAt && (
+        <Suspense fallback={null}>
+          <PlazaMap
+            plan={plan}
+            here={mapAt}
+            projectId={projectId}
+            initialKey={selected}
+            away={new Set(stations.filter((s) => s.away).map((s) => s.key))}
+            close={() => setMapAt(null)}
+            go={(desk) => {
+              mapDestination.current = desk;
+              setMapAt(null);
+              set(null);
+            }}
+          />
+        </Suspense>
       )}
-    </section>
+    </>
   );
 }
 
-export default function Plaza(props: OfficeProps) {
+export default function Plaza(props: PlazaProps) {
   // Re-spawn only when the geometry changes. Status updates and company changes keep the camera and walker.
-  const shape = props.tenants.map(({ projectId, floor }) => [
+  const shape = props.tenants.map(({ projectId, floor, roles }) => [
+    pairedOffice(floor, roles)?.members.length,
     projectId,
     floor.id,
     floor.wings,

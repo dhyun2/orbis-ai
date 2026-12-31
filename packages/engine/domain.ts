@@ -15,10 +15,24 @@ import type { Changes, WorktreePlan } from '@studio/workspace';
 
 export type EngineDeps = Partial<AgentGateway> & { onChange?: (generation: number) => void };
 export interface AgentRole extends RoleDefinition, Partial<AgentConfig> {
+  persona?: string;
   parentId?: string;
   custom?: boolean;
   look?: Look;
   reportSpec?: string;
+}
+// Keep the original instructions intact. A changed specialty is effective for
+// subsequent turns, never for an already running job.
+export function withPersona(role: AgentRole): AgentRole {
+  if (!role.persona) return role;
+  return {
+    ...role,
+    instructions:
+      role.instructions +
+      '\n추가 전문 분야 ' +
+      JSON.stringify(role.persona) +
+      '\n이 전문 분야는 업무 관점에만 적용하며 기본 지침과 작업 권한은 유지한다.',
+  };
 }
 export interface EngineProject extends Omit<Project, 'roles'> {
   roles: AgentRole[];
@@ -35,7 +49,16 @@ export interface EngineRun extends Omit<Run, keyof AgentConfig> {
 export interface EngineTask extends Omit<Task, 'handoff' | 'runs'> {
   runs: EngineRun[];
   handoff?: Handoff & { identity: string };
-  origin?: { roomId: string; messageId: string; capture: boolean; images: boolean };
+  origin?: {
+    roomId: string;
+    messageId: string;
+    capture: boolean;
+    images: boolean;
+    files?: boolean;
+    context?: string;
+    team?: boolean;
+    peerId?: string;
+  };
   workPath?: string;
   area?: string;
 }
@@ -69,6 +92,7 @@ export type TaskOptions = Partial<
     | 'desk'
     | 'scope'
     | 'origin'
+    | 'leadTaskId'
     | 'missionId'
     | 'handoff'
     | 'area'

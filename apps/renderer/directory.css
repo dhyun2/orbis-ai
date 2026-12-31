@@ -163,7 +163,7 @@
   align-items: center;
   gap: 5px;
   min-width: 0;
-  margin-right: 66px;
+  margin-right: 46px;
 }
 .directory-profile strong {
   font-size: 12.5px;
@@ -187,6 +187,9 @@
   height: 22px;
   color: #667685;
   border-radius: 6px;
+}
+.team-shortcuts button:last-child {
+  color: var(--team-accent);
 }
 .team-sidebar .team-shortcuts button svg.lucide,
 .team-sidebar .directory-activity svg.lucide {

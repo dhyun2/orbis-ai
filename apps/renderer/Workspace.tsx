@@ -51,7 +51,7 @@ function worktreeAllowed(p: Project, role: Role) {
 function accessLabel(p: Project, role: Role, inArea: boolean) {
   if (!role.canWrite || role.provider === 'claude') return '검토 전용';
   if (worktreeAllowed(p, role)) return '워크트리 개발 가능';
-  return p.guard || (p.game && !inArea) ? '검토 전용' : '편집 가능';
+  return p.guard || (p.game && !inArea) ? '작업본 편집 가능' : '편집 가능';
 }
 
 function Entries({ path, ctx, depth = 0 }: { path: string; ctx: TreeProps; depth?: number }) {

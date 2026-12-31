@@ -59,10 +59,6 @@ try {
     if (process.env.STUDIO_SMOKE_CAPTURE)
       await page.screenshot({ path: resolve('.data/' + name + '.png'), scale: 'css' });
   };
-  const mode = async (name: string) => {
-    await button('사무실 설정').click();
-    await button(name).click();
-  };
   await page.bringToFront();
   await page.waitForFunction(() => document.visibilityState === 'visible' && document.hasFocus());
   await button('프로젝트 등록').click();
@@ -192,33 +188,12 @@ try {
   await peek.getByText(title, { exact: true }).waitFor();
   await page.keyboard.press('Escape');
   await peek.waitFor({ state: 'hidden' });
-  for (const [name, selector] of [
-    ['숲속', '.campus-meet.is-live'],
-    ['픽셀', '.ais-meeting.ais-occupied'],
-    ['3D', '.loft-sign.loft-live'],
-    ['공유층', '.campus-meet.is-live'],
-  ]) {
-    await mode(name);
-    const table = page.locator(selector);
-    await table.waitFor();
-    const plate =
-      name === '픽셀' ? '.ais-nameplate' : name === '3D' ? '.loft-plate' : '.campus-desk .plaque';
-    assert.equal(await page.locator(plate + ' .agent-badge').count(), 4, name + ' 직원 명찰');
-    if (name === '숲속') await shot('campus-meeting');
-    if (name === '3D') {
-      await page.waitForTimeout(2400);
-      assert.equal(await page.locator('.loft-attendee').count(), 3);
-      await names('.loft-attendee-label strong');
-      await shot('loft-meeting');
-    }
-    if (name === '픽셀') {
-      await names('.ais-attendee-label strong');
-      await shot('pixel-meeting');
-    }
-    await table.click();
-    await peek.getByText('개발 발언 준비 중').waitFor();
-    await button('회의 보기 닫기').click();
-  }
+  const table = page.locator('.plaza .campus-meet.is-live');
+  await table.waitFor();
+  assert.equal(await page.locator('.campus-desk .plaque .agent-badge').count(), 4);
+  await table.click();
+  await peek.getByText('개발 발언 준비 중').waitFor();
+  await button('회의 보기 닫기').click();
   await seated.nth(2).waitFor();
   await button('회의실').click();
   await writeFile(join(root, 'ready2'), '');

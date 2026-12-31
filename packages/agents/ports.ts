@@ -27,6 +27,7 @@ export interface AgentEvent {
 export interface AgentRequest {
   cwd: string;
   prompt: string;
+  imagePaths?: string[];
   write?: boolean;
   model?: string;
   effort?: string;

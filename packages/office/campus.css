@@ -286,13 +286,9 @@
   min-width: 25px;
   height: 29px;
 }
-.station-links button:first-child,
-.station-links button:nth-child(2) {
-  padding: 0 7px;
-  background: #eef0fc;
-  color: #5342a9;
-}
 .station-links button:first-child {
+  flex: 1;
+  justify-content: center;
   background: #187869;
   color: white;
 }

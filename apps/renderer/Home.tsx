@@ -1,7 +1,7 @@
 import { liveMeetings } from './meetings.ts';
 import type { Props, Select } from './context.ts';
-import type { Floor, Role, Snapshot } from '@studio/contracts';
-import type { OfficeMode, OfficeAction, FocusSeat, Tenant, OfficeTask } from '@studio/office';
+import type { Floor, Role, Room, Snapshot } from '@studio/contracts';
+import type { OfficeAction, FocusSeat, Tenant } from '@studio/office';
 type HomeProps = Props<
   | 'p'
   | 'direct'
@@ -19,7 +19,6 @@ type HomeProps = Props<
   | 'tasks'
   | 'person'
   | 'detail'
-  | 'assign'
   | 'onRoom'
   | 'rooms'
   | 'running'
@@ -66,7 +65,6 @@ export function Home(props: HomeProps) {
     p,
     direct,
     closeDirect,
-    show,
     visit,
     open,
     floorId,
@@ -75,15 +73,11 @@ export function Home(props: HomeProps) {
     watchId,
     missions,
     onMission,
-    meetings,
     chat,
     research,
-    tasks,
     person,
     detail,
-    assign,
   } = props;
-  const [mode, set] = useState<OfficeMode>('plaza');
   const [visible, toggle] = useState(() => localStorage.getItem(directoryPreference) !== 'closed');
   const [search, focusSearch] = useState(0);
   const [options, settings] = useState(false);
@@ -103,10 +97,6 @@ export function Home(props: HomeProps) {
 
   const [target, aim] = useState<FocusSeat | null>(null);
   const [viewRoom, lookAt] = useState<{ floorId: string; index: number } | null>(null);
-  const setMode = (next: OfficeMode) => {
-    settings(false);
-    set(next);
-  };
   const directory = (next: boolean) => {
     settings(false);
     localStorage.setItem(directoryPreference, next ? 'open' : 'closed');
@@ -122,7 +112,6 @@ export function Home(props: HomeProps) {
       start,
       onDone: (index) => {
         aim(null);
-        setMode(mode === 'plaza' ? 'plaza' : 'campus');
         lookAt({ floorId: targetFloor.id, index });
       },
     });
@@ -133,6 +122,22 @@ export function Home(props: HomeProps) {
     [floor, byId],
   );
   const { building, selectProject } = props;
+  // Desk signals and the direct panel must point at the same conversation.
+  // A resolved question in a newer room also supersedes older, unanswered rooms.
+  const { directRooms, questions } = useMemo(() => {
+    const directRooms = new Map<string, Room>();
+    for (const room of props.rooms) {
+      if (room.projectId !== p.id || room.managed || room.missionId || room.roleIds.length !== 1)
+        continue;
+      const id = room.roleIds[0];
+      const latest = directRooms.get(id);
+      if (!latest || room.updated > latest.updated) directRooms.set(id, room);
+    }
+    const questions = new Map<string, string>();
+    for (const [id, room] of directRooms)
+      if (room.question?.roleId === id) questions.set(id, room.question.text);
+    return { directRooms, questions };
+  }, [props.rooms, p.id]);
   const providerScope = useMemo(
     () => ({ projectId: p.id, agents: activeAgents(building.tasks, building.rooms) }),
     [p.id, building.tasks, building.rooms],
@@ -177,13 +182,21 @@ export function Home(props: HomeProps) {
         return onMission(id);
       case 'research':
         return research(id);
-      case 'assign':
-        return assign(id);
       case 'room':
         return watchRoom(id);
     }
   };
   const current = missions.find(isActive);
+  const leaders = new Set(p.roles.map((r) => r.parentId).filter(Boolean));
+  const contact =
+    staff.find((r) => r?.id === 'producer') ??
+    staff.find((r) => r && leaders.has(r.id)) ??
+    staff.find(Boolean) ??
+    p.roles[0];
+  const contactName =
+    contact && leaders.has(contact.id) && contact.name.endsWith('팀')
+      ? contact.name + '장'
+      : contact?.name;
   const activeRooms = useMemo(
     () => liveMeetings(props.rooms, p.id, watchId),
     [props.rooms, p.id, watchId],
@@ -194,26 +207,8 @@ export function Home(props: HomeProps) {
     if (meeting) watchRoom(meeting.id);
     else onMeeting();
   };
-  const occupants = useMemo(
-    () => meeting?.roleIds.map((id) => byId.get(id)).filter((r) => r !== undefined) || [],
-    [meeting, byId],
-  );
   const ready = missions.find((m) => m.release === 'ready');
   const spotlight = current || ready;
-  const officeTasks = useMemo(() => {
-    const oversight: OfficeTask[] = current
-      ? [
-          {
-            id: 'oversight',
-            roleId: 'producer',
-            status: 'running',
-            title: current.title,
-            request: missionStages[current.stage] + ' · ' + current.events.at(-1)?.text,
-          },
-        ]
-      : [];
-    return [...oversight, ...meetings, ...tasks];
-  }, [current, meetings, tasks]);
   const jump = (id: string) => {
     aim(null);
     closeDirect();
@@ -238,7 +233,7 @@ export function Home(props: HomeProps) {
             activeRooms.some((room) => room.id === id) ? watchRoom(id) : props.onRoom(id)
           }
           {...{ floor, current, walkTo }}
-          companies={mode === 'plaza' ? tenants : null}
+          companies={tenants}
           switchCompany={jumpToCompany}
           focusSearch={search > 0}
           onUse={() => settings(false)}
@@ -247,7 +242,7 @@ export function Home(props: HomeProps) {
           dismiss={() => directory(false)}
         />
       )}
-      <section className={'office view-' + mode}>
+      <section className="office view-plaza">
         {options && (
           <button className="campus-catcher" aria-label="메뉴 닫기" onClick={() => settings(false)} />
         )}
@@ -342,21 +337,6 @@ export function Home(props: HomeProps) {
         </div>
         {options && (
           <div className="campus-settings">
-            <b>사무실 보기</b>
-            <div>
-              {(
-                [
-                  ['plaza', '공유층'],
-                  ['campus', '숲속'],
-                  ['3d', '3D'],
-                  ['2d', '픽셀'],
-                ] as const
-              ).map(([k, v]) => (
-                <button key={k} aria-pressed={mode === k} onClick={() => setMode(k)}>
-                  {v}
-                </button>
-              ))}
-            </div>
             <button onClick={() => decorate()}>
               <Paintbrush />방 꾸미기 · 좌우 확장
             </button>
@@ -397,63 +377,57 @@ export function Home(props: HomeProps) {
             <small>
               방향키 또는 WASD로 이동
               <br />
-              직원 곁에서 E로 대화
+              직원 곁에서 스페이스바로 대화
             </small>
           </div>
         )}
-        <button
-          className="handoff"
-          onClick={() => (current ? onMission(current.id) : assign('producer'))}
-        >
-          <Avatar id="producer" look={p.roles.find((r) => r.id === 'producer')?.look} size={25} />
-          {current ? '진행 상황 보기' : '총괄에게 맡기기'}
-        </button>
-        <div className="my-badge" title="바닥 클릭 또는 WASD로 걷고 직원 곁에서 E로 대화">
+        {current ? (
+          <button className="handoff" onClick={() => onMission(current.id)}>
+            진행 상황 보기
+          </button>
+        ) : (
+          contact &&
+          !direct && (
+            <button
+              className="handoff contact-shortcut"
+              aria-label={'바로 대화 · ' + contactName}
+              onClick={() => chat(contact.id)}
+            >
+              <Avatar id={contact.id} look={contact.look} size={25} />
+              <span>{contactName}</span> 대화
+            </button>
+          )
+        )}
+        <div className="my-badge" title="바닥 클릭 또는 WASD로 걷고 직원 곁에서 스페이스바로 대화">
           <Avatar id="director" size={26} />
           <span>디렉터</span>
           <i className={props.conn.connected ? 'light' : 'light off'} />
         </div>
         <Studio
-          key={mode === 'plaza' ? mode + p.floors.indexOf(floor) : floor.id + mode}
+          key={level}
           tenants={tenants}
           projectId={p.id}
           otherActivity={others}
+          onNavigate={() => {
+            closeDirect();
+            settings(false);
+            watchRoom('');
+            aim(null);
+          }}
           onSelectCompany={(suite) => {
             if (suite.projectId === p.id) return;
             jumpToCompany(suite);
           }}
           onOfficeAction={officeAction}
           watchingMeeting={!!watched && watched === meeting}
-          occupants={occupants}
-          speaker={meeting?.status === 'running' ? meeting.activeRoleId : undefined}
-          interiors={floor.rooms}
-          wings={floor.wings}
-          onDecorate={decorate}
           viewRoom={viewRoom?.floorId === floor.id ? viewRoom : null}
-          quiet={!!direct || options || !!watched}
-          mode={mode}
+          quiet={options || !!watched}
+          directRoleId={direct}
+          onLeaveDesk={closeDirect}
+          questions={questions}
           focusSeat={focusSeat}
-          floorIndex={p.floors.indexOf(floor)}
           onLift={() => open('lift', { floorId: floor.id })}
-          onFallback={() => {
-            setMode('campus');
-            show('3D를 시작할 수 없어 숲속 보기로 열었습니다.');
-          }}
-          roles={staff}
           onMeeting={inspect}
-          onSeat={(index) =>
-            open('seat', {
-              floorId: floor.id,
-              index: staff[index] ? -1 : index,
-              roleId: staff[index]?.id,
-            })
-          }
-          tasks={officeTasks}
-          onRole={person}
-          onTask={(id) => (id === 'oversight' && current ? onMission(current.id) : detail(id))}
-          onChat={chat}
-          onResearch={research}
-          onAssign={assign}
         />
       </section>
       {watched && !direct && (
@@ -476,7 +450,13 @@ export function Home(props: HomeProps) {
             </span>
           }
         >
-          <Direct key={direct} {...props} roleId={direct} close={closeDirect} />
+          <Direct
+            key={direct}
+            {...props}
+            roleId={direct}
+            room={directRooms.get(direct)}
+            close={closeDirect}
+          />
         </Suspense>
       )}
     </div>

@@ -161,8 +161,58 @@
   background: #fffbea;
   color: #604634;
 }
+.plaza .campus-desk[data-lead] .plaque {
+  background: #ffe09a;
+  color: #452c14;
+  border: 1px solid #955721;
+  gap: 4px;
+  max-width: calc(142 * var(--unit));
+  box-shadow: 0 2px 0 #703d1e;
+}
+@container desk (width < 108px) {
+  .plaza .campus-desk:not(.vacant) .plaque .agent-badge {
+    display: none;
+  }
+}
+.plaza .campus-desk .plaque .leader-symbol {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  stroke-width: 2.5;
+}
+.plaza .campus-desk[data-lead]:is(:hover, [aria-pressed='true']) .plaque {
+  background: #ffce63;
+  border-color: #693f16;
+}
 .plaza .campus-desk.vacant:is(:hover, :focus-visible) .plaque {
   display: flex;
+}
+.plaza .desk-question {
+  position: absolute;
+  z-index: 4;
+  transform: translate(-50%, -50%);
+  font-size: inherit;
+  display: grid;
+  place-items: center;
+  width: clamp(24px, 30em, 36px);
+  aspect-ratio: 1;
+  padding: 0;
+  color: #432710;
+  background: #ffdb6d;
+  border: 2px solid #563619;
+  border-radius: 50% 50% 4px;
+  box-shadow:
+    0 2px 0 #54311975,
+    inset 0 0 0 2px #fff3b9;
+  cursor: pointer;
+}
+.plaza .desk-question span {
+  font: 900 clamp(15px, 20em, 23px)/1 system-ui;
+}
+.plaza .desk-question:is(:hover, :focus-visible) {
+  background: #fff1b2;
+  outline: 2px solid #053e40;
+  outline-offset: 2px;
 }
 .plaza .campus-desk .desk-signal {
   bottom: 81%;
@@ -244,6 +294,34 @@
 }
 .plaza-tools button:nth-child(4) {
   border-left: 1px solid #dcd7cc;
+}
+.plaza-tools .plaza-map-open {
+  width: auto;
+  padding: 0 9px;
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #fff;
+  background: #187869;
+}
+.plaza-tools .plaza-map-open:hover {
+  background: #11665c;
+  color: #fff;
+}
+.plaza .station-card .station-arrival {
+  justify-content: flex-start;
+  gap: 6px;
+  margin: 0 0 8px;
+  font-size: 12px;
+  color: #146653;
+}
+.station-arrival kbd {
+  padding: 1px 5px;
+  border-radius: 5px;
+  border: 1px solid #18786955;
+  border-bottom-width: 2px;
+  background: #edf7ef;
+  font: 650 11px system-ui;
 }
 .view-plaza .my-badge {
   display: none;

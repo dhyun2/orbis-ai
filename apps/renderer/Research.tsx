@@ -44,13 +44,14 @@ export default function Research({
   detail,
   onRoom,
   api,
-  assign,
-}: Props<'p' | 'tasks' | 'rooms' | 'detail' | 'onRoom' | 'api' | 'assign'> & { initial: string }) {
+  chat,
+}: Props<'p' | 'tasks' | 'rooms' | 'detail' | 'onRoom' | 'api' | 'chat'> & { initial: string }) {
   const [filter, set] = useState(initial),
     [query, search] = useState(''),
     [id, select] = useState(''),
     [file, showFile] = useState<{ ref: string; id: string; text: string } | null>(null);
   const items = useMemo(() => sources(tasks, rooms), [tasks, rooms]);
+  const contact = p.roles.find((r) => r.id === filter);
   const matching = items.filter(
     (i) =>
       (!filter || i.roleId === filter) &&
@@ -161,9 +162,12 @@ export default function Research({
         <div className="empty">
           <h3>조건에 맞는 자료가 없습니다</h3>
           <p>직원이 제출한 보고서와 대화에서 나온 의견을 모읍니다.</p>
-          <button className="secondary" onClick={() => assign(filter)}>
-            조사 업무 맡기기
-          </button>
+          {contact && (
+            <button className="secondary" onClick={() => chat(contact.id)}>
+              <MessagesSquare />
+              {contact.name} 대화
+            </button>
+          )}
         </div>
       )}
     </div>

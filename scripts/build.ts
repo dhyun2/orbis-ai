@@ -12,7 +12,10 @@ const viewerStyles: Plugin = {
   name: 'viewer-styles',
   setup(builder) {
     builder.onLoad(
-      { filter: /\/(?:meeting-peek|chat-delivery|image-gallery|gallery|manuscripts|direct)\.css$/ },
+      {
+        filter:
+          /\/(?:meeting-peek|chat-delivery|image-gallery|gallery|manuscripts|direct|plaza-map)\.css$/,
+      },
       async ({ path }) => {
         const { code } = await transform(await readFile(path, 'utf8'), {
           loader: 'css',

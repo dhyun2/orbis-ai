@@ -193,6 +193,31 @@
 .direct-line.mine {
   justify-content: flex-end;
 }
+.direct-message[data-question] {
+  background: #fff7d9;
+  border: 1px solid #deb451;
+  color: #482d15;
+}
+.direct-question {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 750;
+  font-size: 12px;
+  color: #79430f;
+}
+.direct-question span {
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50% 50% 3px;
+  background: #ffdb6d;
+  color: #432710;
+  border: 1px solid #7d4918;
+  font-size: 14px;
+  line-height: 1;
+}
 .direct-line.mine > div {
   max-width: 87%;
 }
@@ -310,16 +335,13 @@
   color: #748098;
 }
 .direct-input > div {
-  justify-content: space-between;
+  justify-content: flex-end;
   margin-top: 8px;
 }
 .direct-input button {
   padding: 7px;
   font-size: 13px;
   gap: 5px;
-}
-.direct-assign {
-  color: #5345b0;
 }
 .direct-input .direct-send {
   padding: 8px 13px;
@@ -349,4 +371,12 @@
     z-index: 9;
     box-shadow: -8px 0 24px #14244713;
   }
+}
+
+.direct-input .chat-attach {
+  margin-right: auto;
+}
+.direct-chat .chat-photos:not(.is-draft) .chat-photo {
+  width: 86px;
+  height: 72px;
 }

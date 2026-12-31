@@ -53,7 +53,7 @@ export interface ModalDetails {
 export type Api = <T>(request: StudioRequest) => Promise<T>;
 type Mutation = Exclude<
   StudioAction,
-  'state' | 'artifact' | 'openDesk' | 'manuscript' | 'preview' | 'tree'
+  'chatImage' | 'state' | 'artifact' | 'openDesk' | 'manuscript' | 'preview' | 'tree'
 >;
 export type ActionResult<A extends Mutation = Mutation> = A extends 'choose'
   ? { path: string; state?: never }

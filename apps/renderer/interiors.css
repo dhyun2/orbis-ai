@@ -156,6 +156,20 @@ dialog:has(.interiors) .modal-body {
   image-rendering: pixelated;
   width: 100%;
 }
+.team-preview {
+  position: relative;
+  width: 100%;
+}
+.team-preview canvas {
+  display: block;
+}
+.team-preview > span {
+  position: absolute;
+  width: calc(38 / 512 * 100%);
+  aspect-ratio: 1;
+  transform: translate(-50%, -119%);
+  clip-path: inset(0 0 10% 0);
+}
 .studio-preview strong {
   position: absolute;
   background: #322c45ed;

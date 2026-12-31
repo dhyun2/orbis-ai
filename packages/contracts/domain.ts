@@ -49,6 +49,7 @@ export interface Folder {
   scope: string;
 }
 export interface Role extends AgentConfig {
+  persona?: string;
   id: string;
   name: string;
   description: string;
@@ -61,6 +62,7 @@ export interface Role extends AgentConfig {
   custom?: boolean;
 }
 export interface Project {
+  mapMasterId?: string;
   id: string;
   name: string;
   path: string;
@@ -80,6 +82,7 @@ export interface Usage {
   cached_input_tokens?: number;
 }
 export type Status =
+  | 'waiting'
   | 'running'
   | 'queued'
   | 'submitted'
@@ -98,6 +101,10 @@ export interface ReportItem {
   error?: string;
 }
 export interface Run extends AgentConfig {
+  discussion?: { roomId: string; peerId: string; peerName: string };
+  gameWork?: { cwd: string; area: string; base: string; dirty: boolean };
+  recovery?: { verifiedAt: string; note: string };
+  team?: { stage: 'planning' | 'question' | 'working' | 'summary'; taskIds: string[] };
   version: number;
   created: string;
   started?: string;
@@ -129,6 +136,7 @@ export interface Handoff {
   decidedAt?: string;
 }
 export interface Task {
+  leadTaskId?: string;
   id: string;
   projectId: string;
   roleId: string;
@@ -152,6 +160,9 @@ export interface Task {
 }
 export type Mode = 'independent' | 'discussion';
 export interface Message extends Partial<AgentConfig> {
+  images?: { id: string; name: string }[];
+  question?: boolean;
+  assignedRoleId?: string;
   delivery?: { taskId: string; version: number; phase: 'assigned' | 'report' };
   id: string;
   roleId: string;
@@ -163,6 +174,8 @@ export interface Message extends Partial<AgentConfig> {
   moderator?: boolean;
 }
 export interface Room {
+  discussionTaskId?: string;
+  question?: { roleId: string; text: string; messageId: string; taskId?: string };
   id: string;
   projectId: string;
   title: string;

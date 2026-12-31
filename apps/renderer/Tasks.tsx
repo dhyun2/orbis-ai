@@ -21,7 +21,7 @@ import { Transfer } from './Transfer.tsx';
 import { DeliveryBadge } from './Delivery.tsx';
 import Markdown from 'react-markdown';
 import { isActive as working } from '@studio/contracts';
-import { labels, num, date, reportOf, taskNo, Status, Empty, Form } from './ui.tsx';
+import { labels, num, date, reportOf, taskNo, Status, Empty, Form, teamWorkers } from './ui.tsx';
 
 const ImageGallery = lazy(() => import('./ImageGallery.tsx'));
 
@@ -98,14 +98,14 @@ export function Tasks({
         ['all', '전체'],
         ['images', '이미지'],
         ['review', '검토 대기'],
-        ['submitted', '총괄 제출'],
+        ['submitted', labels.submitted],
         ['accepted', '채택'],
       ]
     : [
         ['all', '전체'],
         ['active', '진행 중'],
         ['review', '검토 대기'],
-        ['submitted', '총괄 제출'],
+        ['submitted', labels.submitted],
         ['accepted', '채택'],
         ['other', '중지·실패'],
       ];
@@ -398,12 +398,18 @@ export function Detail({
   const req = { id: t.id, version: t.runs.length };
   const role = p.roles.find((r) => r.id === t.roleId);
   const conn = role?.provider === 'claude' ? p.claude : codex;
-  const follow = (d: Record<string, string>) =>
-    act('revise', { ...req, feedback, desk: !!d.write, write: !!d.write }, () => {
+  const workers = teamWorkers(tasks, t, run);
+  const lead =
+    t.leadTaskId && tasks.find((task) => task.projectId === t.projectId && task.id === t.leadTaskId);
+  const leadRun = lead && lead.runs.find((r) => r.team?.taskIds.includes(t.id));
+  const follow = (d: Record<string, string>) => {
+    const write = !run.team && !run.discussion && !!d.write;
+    return act('revise', { ...req, feedback, desk: write, write }, () => {
       setIndex(null);
       setFeedback('');
       setEditing(false);
     });
+  };
   const usage = run.usage;
   const mission = missions.find((m) => m.id === t.missionId);
   const development = t.development || mission?.develop;
@@ -427,6 +433,12 @@ export function Detail({
         {t.summary && mission?.develop ? <DeliveryBadge m={mission} /> : <Status task={t} />}
       </div>
       <h2>{t.title}</h2>
+      {lead && leadRun && (
+        <button className="link" onClick={() => detail(lead.id, leadRun.version)}>
+          팀장 업무 · {lead.title}
+          <ChevronRight />
+        </button>
+      )}
       {mission && (
         <button className="link" onClick={() => onMission(mission.id)}>
           총괄 현황 · {mission.title}
@@ -455,7 +467,16 @@ export function Detail({
         ))}
         <small>
           {run.provider === 'claude' ? 'Claude Code' : 'Codex'} · {run.model || '기본 모델'}
-          {run.effort ? ' · ' + run.effort : ''} · {run.write ? '파일 수정 허용' : '읽기 전용'}
+          {run.effort ? ' · ' + run.effort : ''} ·{' '}
+          {run.team
+            ? '팀원 배정 · 결과 취합'
+            : run.discussion
+              ? '회의 · ' + run.discussion.peerName
+              : run.gameWork
+                ? '게임 파일 편집'
+                : run.write
+                  ? '파일 수정 허용'
+                  : '검토 업무'}
         </small>
       </div>
       {run.feedback && (
@@ -482,6 +503,20 @@ export function Detail({
         </article>
       )}
       <ReportView {...{ p, t, run, api, show }} />
+      {workers.length > 0 && (
+        <div className="submitted-files">
+          <strong>{working(run) ? '팀원별 진행 상황' : '팀원별 보고서'}</strong>
+          {workers.map((worker) => (
+            <button key={worker.id} onClick={() => detail(worker.id, 1)}>
+              <span>
+                {worker.roleName} · {worker.title}
+              </span>
+              <small>{worker.runs[0].recovery ? '복구 검증' : labels[worker.runs[0].status]}</small>
+              <ChevronRight />
+            </button>
+          ))}
+        </div>
+      )}
       {t.summary && mission && mission.taskIds.length > 0 && (
         <div className="submitted-files">
           <strong>직원별 보고서</strong>
@@ -502,7 +537,20 @@ export function Detail({
         </div>
       )}
       <Transfer key={run.version} {...{ p, t, run, tasks, act, busy, detail, show, mission }} />
-      {run.error && <p className="issue">{run.error}</p>}
+      {run.recovery ? (
+        <section className="recovery-note">
+          <strong>별도 작업본 복구 검증 · {date(run.recovery.verifiedAt)}</strong>
+          <p>{run.recovery.note}</p>
+          {run.error && (
+            <details>
+              <summary>첫 실행 실패 기록 보기</summary>
+              <p className="issue">{run.error}</p>
+            </details>
+          )}
+        </section>
+      ) : (
+        run.error && <p className="issue">{run.error}</p>
+      )}
       {working(run) && (
         <div className="notice">
           <LoaderCircle className="spin" />
@@ -550,16 +598,16 @@ export function Detail({
           총괄이 진행 중입니다. 전체 중지는 총괄 현황에서, 개별 피드백은 종합보고 후에 가능합니다.
         </p>
       )}
-      {latest && !managed && !development && (!t.handoff || working(t)) && (
+      {latest && !managed && !development && ((!t.handoff && !t.leadTaskId) || working(t)) && (
         <div className="record-end">
-          {working(t) ? (
+          {working(t) || t.status === 'waiting' ? (
             <button
               className="secondary danger"
               disabled={busy}
               onClick={() => act('cancel', req, () => show('중지를 요청했습니다.'))}
             >
               <Square />
-              실행 중지
+              {t.status === 'waiting' ? '대기 중인 요청 취소' : '실행 중지'}
             </button>
           ) : editing ? (
             <Form className="form" submit={follow}>
@@ -575,9 +623,13 @@ export function Detail({
                   placeholder="보완할 내용과 확인 기준을 작성하세요."
                 />
               </label>
-              <Permission p={p} role={role} scope={t.scope} locked />
+              {!run.discussion && !run.team && <Permission p={p} role={role} scope={t.scope} locked />}
               <small>
-                원래 지시와 최근 보고서를 새 CLI 실행에 전달하고 같은 업무에 다음 버전을 저장합니다.
+                {run.team
+                  ? '팀장이 피드백에 따라 다시 업무를 나누고 새 종합보고서를 작성합니다.'
+                  : run.discussion
+                    ? '같은 두 사람이 새 회의에서 다시 논의하고 다음 보고서를 올립니다.'
+                    : '원래 지시와 최근 보고서를 새 CLI 실행에 전달하고 같은 업무에 다음 버전을 저장합니다.'}
               </small>
               <div className="end">
                 <button type="button" className="secondary" onClick={() => setEditing(false)}>
@@ -585,7 +637,7 @@ export function Detail({
                 </button>
                 <button className="primary" disabled={busy || !conn.connected}>
                   <Send />
-                  피드백 보내고 재실행
+                  {run.team ? '팀장에게 피드백 보내기' : '피드백 보내고 재실행'}
                 </button>
               </div>
             </Form>

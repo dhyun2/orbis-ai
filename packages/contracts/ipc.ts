@@ -20,6 +20,9 @@ const look = z.object({ animal: id, outfit: id, color: id });
 const location = { floorId: id, index: num };
 const roleIds = z.array(id).check(z.maxLength(6));
 const message = {
+  images: z.optional(
+    z.array(z.strictObject({ name: nonempty(256), dataUrl: nonempty(7000000) })).check(z.maxLength(4)),
+  ),
   text: bounded(16000),
   mode: z.optional(z.enum(['discussion', 'independent'])),
   roleIds: z.optional(roleIds),
@@ -133,6 +136,7 @@ export const requestSchema = z.discriminatedUnion('action', [
   command('declineFile', target),
   command('tree', { ...scope, path: text, offset: z.optional(num) }),
   command('preview', { ...scope, path: text }),
+  command('chatImage', { roomId: id, messageId: id, id }),
   command('artifact', { ...versioned, index: num, op: z.enum(['preview', 'export', 'open']) }),
   command('manuscript', {
     ...scope,
@@ -155,7 +159,10 @@ export type StudioAction = StudioRequest['action'];
 export function parseRequest(raw: unknown): StudioRequest | null {
   if (!raw || typeof raw !== 'object' || !('action' in raw)) return null;
   try {
-    const limit = raw.action === 'manuscript' ? 14000000 : 88000;
+    const photos =
+      (raw.action === 'room' || raw.action === 'say') && 'images' in raw && Array.isArray(raw.images);
+    if (photos && JSON.stringify({ ...raw, images: undefined }).length > 88000) return null;
+    const limit = raw.action === 'manuscript' ? 14000000 : photos ? 16900000 : 88000;
     if (JSON.stringify(raw).length > limit) return null;
     const parsed = requestSchema.safeParse(raw);
     return parsed.success ? parsed.data : null;

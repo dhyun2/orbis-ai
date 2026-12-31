@@ -108,34 +108,36 @@ export function paintPlaza(ctx: CanvasRenderingContext2D, plan: PlazaPlan) {
 
   // Long planks with faint seams leave the characters and their labels
   // visually distinct from the flooring, even when fitting the whole floor.
-  function floor(x: number, y: number, kind: keyof typeof floors) {
+  function floor(x: number, y: number, kind: keyof typeof floors, width = 256) {
     const [shade, tone, edge] = floors[kind];
     const tile = kind === 'tile',
       row = tile ? 34 : 17;
-    b(x, y, 256, 272, tone);
+    b(x, y, width, 272, tone);
     for (let j = 0; j < 272; j += row) {
-      b(x, y + j, 256, 1, shade + '63');
-      b(x, y + j + 1, 256, 1, edge + '73');
+      b(x, y + j, width, 1, shade + '63');
+      b(x, y + j + 1, width, 1, edge + '73');
       const offset = tile ? 32 : (j / row) % 2 ? 40 : 88;
-      for (let u = offset; u < 256; u += tile ? 48 : 96) {
+      for (let u = offset; u < width; u += tile ? 48 : 96) {
         b(x + u, y + j, 1, row, shade + '55');
-        if (!tile && u + 25 < 256) b(x + u + 2, y + j + 1, 23, 1, edge + '80');
+        if (!tile && u + 25 < width) b(x + u + 2, y + j + 1, 23, 1, edge + '80');
       }
     }
   }
 
   // Frosted side panels frame a broad opening. Low sills mark the change
   // of floor finish without putting a door across the through-route.
-  function partition(x: number, y: number, frame: string) {
-    b(x + 87, y + 4, 82, 4, '#9b6b47');
-    b(x + 87, y + 4, 82, 2, '#ffe1a3');
-    for (const u of [x, x + 169]) {
-      b(u, y + 9, 87, 4, '#25394820');
-      b(u, y + 1, 87, 10, ink);
-      b(u + 1, y + 2, 85, 6, frame);
-      b(u + 1, y + 2, 85, 2, '#9fc9be');
-      b(u + 1, y + 8, 85, 1, brass);
-      const end = u === x ? u + 80 : u;
+  function partition(x: number, y: number, frame: string, width = 256) {
+    const opening = width === 512 ? 132 : 82;
+    const panel = (width - opening) / 2;
+    b(x + panel, y + 4, opening, 4, '#9b6b47');
+    b(x + panel, y + 4, opening, 2, '#ffe1a3');
+    for (const u of [x, x + width - panel]) {
+      b(u, y + 9, panel, 4, '#25394820');
+      b(u, y + 1, panel, 10, ink);
+      b(u + 1, y + 2, panel - 2, 6, frame);
+      b(u + 1, y + 2, panel - 2, 2, '#9fc9be');
+      b(u + 1, y + 8, panel - 2, 1, brass);
+      const end = u === x ? u + panel - 7 : u;
       box(end, y, 7, 12, ink, '#ce955e');
       b(end + 1, y + 1, 5, 3, '#ffe0a1');
     }
@@ -234,27 +236,28 @@ export function paintPlaza(ctx: CanvasRenderingContext2D, plan: PlazaPlan) {
   }
 
   function room(slot: SuiteRoom, writer: boolean) {
-    const { x, y, index, desks } = slot;
+    if (slot.hidden) return;
+    const { x, y, index, desks, width = 256 } = slot;
     const style = slot.style || roomDefaults(index);
     if (style.removed) {
-      floor(x, y, 'tile');
-      b(x, y, 256, 272, '#c4ded342');
+      floor(x, y, 'tile', width);
+      b(x, y, width, 272, '#c4ded342');
       return;
     }
     const c = trim[style.theme],
       color = style.accent || c[0];
     const border = writer ? '#905336' : pine;
-    floor(x, y, style.floor);
-    b(x, y, 256, 272, writer ? '#ffb55022' : '#79c2b126');
-    b(x, y, 256, 272, color + '0f');
+    floor(x, y, style.floor, width);
+    b(x, y, width, 272, writer ? '#ffb55022' : '#79c2b126');
+    b(x, y, width, 272, color + '0f');
     b(x, y, 3, 272, border + '60');
     b(x + 3, y, 2, 272, '#fff8db95');
-    b(x + 254, y, 2, 272, '#25394833');
-    if (y === 68) b(x, y, 256, 5, '#25394830');
-    else partition(x, y, border);
-    partition(x, y + 259, border);
+    b(x + width - 2, y, 2, 272, '#25394833');
+    if (y === 68) b(x, y, width, 5, '#25394830');
+    else partition(x, y, border, width);
+    partition(x, y + 259, border, width);
     // Inlaid runner and display shelves either side of the room plaque.
-    for (const u of [10, 173]) {
+    for (const u of [10, width - 83]) {
       box(x + u, y + 5, 73, 22, ink, border);
       b(x + u + 1, y + 6, 71, 3, color);
       b(x + u + 1, y + 9, 71, 1, c[2]);
@@ -263,31 +266,49 @@ export function paintPlaza(ctx: CanvasRenderingContext2D, plan: PlazaPlan) {
     }
     if (writer) {
       for (const u of [39, 68]) sprite(shelf, x + u, y + 26, 1, index + u);
-      landscape(x + 186, y + 4, style.theme);
+      landscape(x + width - 70, y + 4, style.theme);
     } else {
       if (index % 2) landscape(x + 31, y + 4, style.theme);
       else sprite(board, x + 50, y + 25, 1.25, index);
-      box(x + 192, y + 6, 35, 19, ink, '#1e3648');
+      const panel = x + width - 64;
+      box(panel, y + 6, 35, 19, ink, '#1e3648');
       if (index % 2) {
         for (let j = 0; j < 6; j++) {
           const h = 4 + roll(10);
-          b(x + 195 + 5 * j, y + 22 - h, 3, h, j % 2 ? c[1] : '#caffe6');
+          b(panel + 3 + 5 * j, y + 22 - h, 3, h, j % 2 ? c[1] : '#caffe6');
         }
       } else {
         for (let j = 0; j < 5; j++)
-          b(x + 195, y + 9 + 3 * j, 5 + roll(18), 1, j % 2 ? '#ffa684' : '#8de6c1');
-        b(x + 216, y + 14, 7, 2, color);
-        b(x + 219, y + 12, 1, 6, paper);
+          b(panel + 3, y + 9 + 3 * j, 5 + roll(18), 1, j % 2 ? '#ffa684' : '#8de6c1');
+        b(panel + 24, y + 14, 7, 2, color);
+        b(panel + 27, y + 12, 1, 6, paper);
       }
     }
-    for (const u of [18, 238]) sprite(plant, x + u, y + 29, 1.2, index + 1);
+    if (width === 512) {
+      // Two framed studies and swatches flank the shared studio sign.
+      // Keep the walkable space on either side of the lead free of props.
+      for (const side of [-1, 1]) {
+        const middle = x + width / 2;
+        const rail = middle + side * 115;
+        box(rail - 52, y + 23, 104, 5, ink, '#c68f5d');
+        b(rail - 51, y + 24, 102, 1, brass);
+        landscape(rail + side * 24 - 21, y + 4, style.theme);
+        const palette = rail - side * 25;
+        box(palette - 20, y + 10, 40, 15, c[3], paper);
+        for (let i = 0; i < 4; i++) {
+          b(palette - 17 + i * 9, y + 13, 7, 8, c[side < 0 ? i : 3 - i]);
+        }
+      }
+    }
+    for (const u of [18, width - 18]) sprite(plant, x + u, y + 29, 1.2, index + 1);
     for (const [u, key] of [
       [24, style.left],
-      [232, style.right],
+      [width - 24, style.right],
     ] as const) {
       if (key === 'empty') continue;
-      disc(x + u + 2, y + 213, 17, 4, '#36243938');
-      sprite(props[key], x + u, y + 213, 1.35, index);
+      const base = y + (slot.reflected ? 117 : 213);
+      disc(x + u + 2, base, 17, 4, '#36243938');
+      sprite(props[key], x + u, base, 1.35, index);
     }
     for (const d of desks) {
       const { x: a, y: v } = d;
@@ -311,7 +332,7 @@ export function paintPlaza(ctx: CanvasRenderingContext2D, plan: PlazaPlan) {
       box(a - 9, v - 23, 19, 14, ink, color);
       b(a - 8, v - 22, 17, 2, c[2]);
       for (const side of [-1, 1]) box(a + side * 13 - 2, v - 15, 5, 12, ink, border);
-      sprite(desk, a, v, 1.3, d.index, d.occupied, writer ? 'library' : style.theme);
+      sprite(desk, a, v, 1.3, d.index, true, writer ? 'library' : style.theme);
     }
   }
 

@@ -48,7 +48,7 @@ export interface FocusSeat {
   floorId?: string;
   id?: string;
 }
-export type OfficeMode = 'plaza' | 'campus' | '3d' | '2d';
+
 export interface StaffActions {
   onRole: (id: string) => void;
   onTask: (id: string) => void;
@@ -64,11 +64,8 @@ export interface LiveTable {
   speaker: string;
   participants: OfficeRole[];
 }
-export interface OfficeProps extends StaffActions {
-  mode: OfficeMode;
-  floorIndex: number;
-  roles: Occupant[];
-  tasks: OfficeTask[];
+export interface PlazaProps {
+  onNavigate: () => void;
   tenants: Tenant[];
   projectId: string;
   otherActivity: ReadonlyMap<
@@ -79,14 +76,22 @@ export interface OfficeProps extends StaffActions {
   onSelectCompany: (suite: Suite) => void;
   onMeeting: () => void;
   onLift: () => void;
-  onFallback: () => void;
-  onDecorate: (index: number) => void;
   quiet: boolean;
+  directRoleId?: string;
+  onLeaveDesk?: () => void;
+  questions?: ReadonlyMap<string, string>;
   watchingMeeting?: boolean;
-  occupants: OfficeRole[];
-  speaker?: string;
   focusSeat: FocusSeat | null;
   viewRoom: { index: number } | null;
+}
+export interface OfficeProps extends StaffActions, PlazaProps {
+  floorIndex: number;
+  roles: Occupant[];
+  tasks: OfficeTask[];
+  onFallback: () => void;
+  onDecorate: (index: number) => void;
+  occupants: OfficeRole[];
+  speaker?: string;
   interiors: Interior[];
   wings: readonly string[];
 }
@@ -94,7 +99,7 @@ export type OfficeAction = (
   suite: Suite,
   ...command:
     | ['seat' | 'decorate', number]
-    | ['mission' | 'room' | 'profile' | 'chat' | 'assign' | 'research' | 'task', string]
+    | ['mission' | 'room' | 'profile' | 'chat' | 'research' | 'task', string]
 ) => void;
 export interface Point {
   x: number;
@@ -104,6 +109,7 @@ export interface Slot extends Point {
   index: number;
 }
 export interface Desk extends Slot {
+  lead?: boolean;
   key: string;
   projectId: string;
   role: Occupant;
@@ -111,6 +117,9 @@ export interface Desk extends Slot {
   approach: Point;
 }
 export interface SuiteRoom extends Slot {
+  width?: number;
+  hidden?: boolean;
+  reflected?: boolean;
   style: Interior;
   desks: Desk[];
 }

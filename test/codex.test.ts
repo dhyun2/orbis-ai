@@ -29,6 +29,15 @@ function fixture() {
   const configs = args.filter((arg) => arg.startsWith('model_reasoning_effort='));
   assert.deepEqual(configs, effort ? ['model_reasoning_effort="' + effort + '"'] : []);
   if (effort) assert.equal(args[args.indexOf(configs[0]) - 1], '-c');
+  const imageArgs = args.flatMap((arg, i) => (arg === '--image' ? [arg, args[i + 1]] : []));
+  const images = prompt.includes('첨부 두 장')
+    ? ['첫 시안.png', '--sandbox 설정.webp'].map((name) => require('node:path').join(args[2], name))
+    : [];
+  assert.deepEqual(
+    imageArgs,
+    images.flatMap((path) => ['--image', path]),
+  );
+  if (images.length) assert(args.lastIndexOf('--image') < args.indexOf('--json'));
   assert(!args.some((arg) => arg.includes(prompt) || /bypass|--trust/.test(arg)));
   assert.equal(
     args[args.indexOf('--sandbox') + 1],
@@ -142,6 +151,35 @@ test('Codex CLI 어댑터', { timeout: 30000 }, async (t) => {
     await runCodex({ cwd, prompt: '강도 low', effort: 'low' });
     for (const effort of ['low', 'medium', 'high', 'xhigh']) {
       await runCodex({ cwd, prompt: '모델 지정 강도 ' + effort, model, effort });
+    }
+  });
+  await t.test('이미지를 순서대로 별도 인자로 전달하고 빈 목록은 생략합니다', async () => {
+    const prompt = '모델 지정 첨부 두 장 강도 high';
+    const imagePaths = ['첫 시안.png', '--sandbox 설정.webp'].map((name) => join(cwd, name));
+    const result = await runCodex({
+      cwd,
+      prompt,
+      imagePaths,
+      model: 'Studio_2.0-test',
+      effort: 'high',
+    });
+    assert.equal(result.report, prompt + '\n[비공개]');
+    await runCodex({ cwd, prompt: '수정 요청', imagePaths: [], write: true });
+  });
+  await t.test('CLI 옵션, 상대 경로와 잘못된 이미지 경로를 거부합니다', async () => {
+    for (const imagePaths of [
+      ['--sandbox'],
+      ['../foo.png'],
+      [cwd, '-c'],
+      [cwd + '\0.png'],
+      [null],
+      null,
+      cwd,
+    ]) {
+      await assert.rejects(
+        runCodex({ cwd, prompt: '첨부 검사', imagePaths } as AgentRequest),
+        /첨부 이미지/,
+      );
     }
   });
   await t.test(

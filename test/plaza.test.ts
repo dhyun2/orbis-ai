@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { indexActivity } from '../packages/office/Activity.ts';
 import { roomDefaults } from '@studio/contracts';
-import { plazaPlan, type PlazaPlan } from '../packages/office/PlazaPlan.ts';
+import { deskTitle, plazaPlan, type PlazaPlan } from '../packages/office/PlazaPlan.ts';
 
 function tenant(projectId: string, wings: Tenant['floor']['wings'] = []): Tenant {
   const rooms = Array.from({ length: 4 + 2 * wings.length }, (_, i) => roomDefaults(i));
@@ -34,6 +34,82 @@ function walk(plan: PlazaPlan, from: Point, to: Point) {
     prev = point;
   }
 }
+
+test('디자인팀은 사무실 하나에 팀장 한 명과 뒷줄 네 명을 배치하며 아래쪽 방은 복도 방향으로 반전합니다', () => {
+  const game = tenant('game');
+  game.roles = [
+    { id: 'inn', name: '객잔 디자인팀', parentId: 'd' },
+    { id: 'event', name: '기연 디자인팀', parentId: 'd' },
+    null,
+    { id: 'book', name: '강호첩 디자인팀', parentId: 'd' },
+    { id: 'gear', name: '장비 디자인팀', parentId: 'd' },
+    { id: 'd', name: '디자인팀' },
+    { id: 'refactor', name: '리팩토링 담당', parentId: 'm' },
+    null,
+    { id: 'm', name: '유지보수팀' },
+    { id: 'plan', name: '강호령 기획자', parentId: 'p' },
+    { id: 'code', name: '강호령 개발자', parentId: 'p' },
+    { id: 'p', name: '개발팀' },
+  ];
+  game.floor.rooms[0].name = '디자인팀 1실';
+  game.floor.rooms[1].name = '디자인팀 2실';
+  game.floor.seats = game.roles.map((r) => r?.id ?? null);
+  const p = plazaPlan([game]);
+  assert.equal(p.desks.filter((d) => d.occupied).length, 10);
+  assert.deepEqual(
+    p.desks.filter((d) => d.lead).map((d) => [deskTitle(d), d.index, d.y]),
+    [
+      ['디자인팀장', 5, 274],
+      ['유지보수팀장', 8, 546],
+      ['개발팀장', 11, 546],
+    ],
+  );
+  const rooms = p.suites[0].rooms;
+  assert.equal(rooms.filter((r) => !r.hidden).length, 3);
+  assert.equal(rooms[0].width, 512);
+  assert.equal(rooms[0].style.name, '디자인팀');
+  assert.deepEqual(
+    rooms[0].desks.map((d) => [d.index, d.x, d.y]),
+    [
+      [0, 64, 178],
+      [1, 192, 178],
+      [3, 320, 178],
+      [4, 448, 178],
+      [5, 256, 274],
+    ],
+  );
+  assert.equal(rooms[1].hidden, true);
+  assert.deepEqual(rooms[1].desks, []);
+  assert.equal(p.desks.filter((d) => d.role?.id === 'd').length, 1);
+  assert(!p.passable({ x: 245, y: 274 }));
+  assert(!p.passable({ x: 267, y: 274 }));
+  for (const a of rooms[0].desks)
+    for (const b of rooms[0].desks) if (a !== b) walk(p, a.approach, b.approach);
+  for (const d of p.desks) {
+    walk(p, p.origin, d.approach);
+    assert.equal(p.nearby(d.approach), d);
+    if (d.lead) {
+      assert.equal(p.nearby({ x: d.x, y: d.y < 390 ? 340 : 484 }), d);
+    } else assert.equal(d.y, d.y < 390 ? 178 : 642);
+  }
+});
+
+test('기존 팀장의 좌석 번호를 보존하며 다른 회사의 같은 ID로 사무실을 합치지 않습니다', () => {
+  const a = tenant('a'),
+    b = tenant('b');
+  a.roles[1] = { id: 'staff', name: '담당', parentId: 'producer' };
+  b.roles[0] = { id: 'child1', name: '첫째', parentId: 'producer' };
+  b.roles[1] = { id: 'child2', name: '둘째', parentId: 'producer' };
+  const p = plazaPlan([a, b]);
+  assert.equal(p.desks[0].y, 274);
+  assert.equal(p.desks[0].role, a.roles[0]);
+  assert.equal(p.desks[0].index, 0);
+  assert.equal(p.desks[2].y, 178);
+  assert.equal(
+    p.suites.some((s) => s.rooms.some((r) => r.hidden)),
+    false,
+  );
+});
 
 test('한 회사의 오른쪽에 공용 허브와 출발 지점을 둡니다', () => {
   const p = plazaPlan([tenant('game')]);

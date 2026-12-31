@@ -11,7 +11,7 @@ import type {
   Act,
   AppContext,
 } from './context.ts';
-import { api, subscribe } from './api.ts';
+import { api, subscribe, readChatImage } from './api.ts';
 import { session, projectRows } from './store.ts';
 import { measure } from './telemetry.ts';
 import { PerformancePanel } from './PerformancePanel.tsx';
@@ -201,6 +201,7 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
   const tasks = slices.tasks(data.tasks, p?.id);
   const entries = slices.entries(data.entries, p?.id);
   const activeMission = missions.find(working);
+  const producer = p?.roles.find((r) => r.id === 'producer');
   const onRoom = useCallback(
     (id: string) => {
       onFocus({ roomId: id });
@@ -238,17 +239,10 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
   );
   const chat = useCallback(
     (id: string) => {
-      if (page === 'home') {
-        open(null);
-        setWatchId('');
-        setDirect(id);
-        return;
-      }
-      const room = rooms.find((r) => r.roleIds.length === 1 && r.roleIds[0] === id);
-      onFocus(room ? { roomId: room.id } : { draft: true, roleIds: [id], nonce: Date.now() });
-      go('chat');
+      go('home');
+      setDirect(id);
     },
-    [go, rooms, page, open],
+    [go],
   );
   const research = useCallback(
     (id: string) => {
@@ -309,12 +303,12 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
   const renderDelivery = useCallback(
     (message: Message, content: ReactNode) => (
       <Suspense fallback={content}>
-        <ChatDelivery projectId={deliveryProjectId} message={message} detail={detail}>
+        <ChatDelivery projectId={deliveryProjectId} message={message} detail={detail} onRoom={onRoom}>
           {content}
         </ChatDelivery>
       </Suspense>
     ),
-    [deliveryProjectId, detail],
+    [deliveryProjectId, detail, onRoom],
   );
   const assign = useCallback(
     (roleId = '', preset: Preset = {}) => open('task', { roleId, preset }),
@@ -322,12 +316,6 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
   );
   const person = useCallback((id: string) => open('person', { id }), [open]);
   const closeDirect = useCallback(() => setDirect(''), []);
-  const taskBtn = (
-    <button className="primary" onClick={() => assign()}>
-      <Plus />
-      업무 맡기기
-    </button>
-  );
   const register = (
     <button className="secondary" onClick={() => open('project')}>
       <FolderPlus />
@@ -342,7 +330,6 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
   const ctx: AppContext & {
     partner?: Snapshot['projects'][number];
     switchOffice: () => void;
-    taskBtn: React.ReactNode;
   } = {
     editManuscript: (path: string) => {
       setPaper(path);
@@ -379,7 +366,6 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
     assign,
     person,
     detail,
-    taskBtn,
   };
   const chosen = tasks.find((t) => t.id === modal?.id);
   const employee = p?.roles.find((x) => x.id === modal?.id);
@@ -417,7 +403,6 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
         tasks={tasks}
         person={person}
         detail={detail}
-        assign={assign}
         onRoom={onRoom}
         rooms={rooms}
         running={running}
@@ -449,7 +434,8 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
         <nav aria-label="주요 메뉴">
           {nav.map(
             ([k, name, Icon], index) =>
-              primaryPages.includes(k) && (
+              primaryPages.includes(k) &&
+              (k !== 'production' || producer || missions.length > 0) && (
                 <button
                   key={k}
                   title={name}
@@ -530,9 +516,7 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
                           chat: '직접 대화하거나 최대 6명을 모아 서로의 의견을 검토하세요.',
                           workspace: p.path,
                           research: '직원별 조사 결과, 보고서 원문과 회의 발언을 확인하세요.',
-                          people: p.writerSourceId
-                            ? '총괄 편집장과 편집팀 ' + (p.roles.length - 1) + '명'
-                            : '총괄 프로듀서와 전문 직원 ' + (p.roles.length - 1) + '명',
+                          people: '우리 팀 ' + p.roles.length + '명',
                           tasks: '지시한 일과 실행 기록을 확인하세요.',
                           reports: '제출된 보고서와 이전 버전을 검토하세요.',
                           money: '직접 등록한 프로젝트 입출금과 지급 약속입니다.',
@@ -541,7 +525,7 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
                       }
                     </p>
                   </div>
-                  {['home', 'production'].includes(page) ? (
+                  {page === 'production' && (activeMission || producer) ? (
                     <div className="byline header-actions">
                       <button
                         className="primary"
@@ -549,11 +533,7 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
                           activeMission ? onMission(activeMission.id) : assign('producer')
                         }
                       >
-                        <Avatar
-                          id="producer"
-                          look={p.roles.find((r) => r.id === 'producer')?.look}
-                          size={28}
-                        />
+                        <Avatar id="producer" look={producer?.look} size={28} />
                         {activeMission ? '진행 상황 보기' : '총괄에게 맡기기'}
                       </button>
                     </div>
@@ -574,7 +554,10 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
                   ) : page === 'settings' ? (
                     register
                   ) : (
-                    taskBtn
+                    <button className="primary" onClick={newChat}>
+                      <MessagesSquare />
+                      새 대화
+                    </button>
                   )}
                 </div>
               )}
@@ -586,9 +569,9 @@ function Shell({ data, offline }: { data: Snapshot; offline: string }) {
                     {...ctx}
                     onWatch={watchRoom}
                     renderDelivery={renderDelivery}
+                    readChatImage={readChatImage}
                     focus={focus}
                     onFocus={onFocus}
-                    onAssign={assign}
                   />
                 )}
                 {page === 'research' && (

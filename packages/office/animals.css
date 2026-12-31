@@ -1,3 +1,9 @@
+.ais-avatar {
+  border-radius: 32%;
+  display: inline-block;
+  flex: none;
+  vertical-align: middle;
+}
 .ais-look {
   display: grid;
   grid-template-columns: 108px minmax(0, 1fr);

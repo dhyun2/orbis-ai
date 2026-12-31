@@ -52,7 +52,8 @@ try {
   const position = () => page.locator('.campus-me').evaluate((el) => [el.style.left, el.style.top]);
   const initial = await position();
   await row.click();
-  await dialog.getByRole('button', { name: '업무 맡기기', exact: true }).waitFor();
+  await dialog.getByRole('button', { name: '대화', exact: true }).waitFor();
+  assert.equal(await dialog.getByRole('button', { name: '업무 맡기기', exact: true }).count(), 0);
   assert.deepEqual(await position(), initial);
   await page.keyboard.press('Escape');
   await button('팀원 목록 접기').click();

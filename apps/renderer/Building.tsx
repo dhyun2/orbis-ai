@@ -1,7 +1,7 @@
 import type { Props, ModalDetails, TeamMember } from './context.ts';
 import type { Project } from '@studio/contracts';
 import { useState } from 'react';
-import { usableSeat } from '@studio/contracts';
+import { pairedOffice, usableSeat } from '@studio/contracts';
 import { ArrowLeftRight, Building2, Check, Plus, UserRoundPlus } from 'lucide-react';
 import { Avatar, LookPicker } from '@studio/office';
 import { Form } from './ui.tsx';
@@ -9,22 +9,15 @@ import { Form } from './ui.tsx';
 export function placement(p: Project, id?: string) {
   if (!id) return;
   const floor = p.floors.find((f) => f.seats.includes(id));
-  return (
-    floor && {
-      floor,
-      index: floor.seats.indexOf(id),
-      label:
-        p.floors.indexOf(floor) +
-        1 +
-        'F ' +
-        floor.name +
-        ' · ' +
-        floor.rooms[Math.floor(floor.seats.indexOf(id) / 3)].name +
-        ' ' +
-        (floor.seats.indexOf(id) + 1) +
-        '번',
-    }
-  );
+  if (!floor) return;
+  const index = floor.seats.indexOf(id);
+  const room =
+    (index < 6 && pairedOffice(floor, p.roles)?.name) || floor.rooms[Math.floor(index / 3)].name;
+  return {
+    floor,
+    index,
+    label: `${p.floors.indexOf(floor) + 1}F ${floor.name} · ${room} ${index + 1}번`,
+  };
 }
 export function FloorForm({
   p,
@@ -81,7 +74,9 @@ export function SeatForm({
   const floor = p.floors.find((f) => f.id === dest) ?? p.floors[0];
   const [target, setTarget] = useState(index !== undefined && usableSeat(floor, index) ? index : -1);
   const origin = placement(p, id);
-  const [section, setSection] = useState(target >= 0 ? Math.floor(target / 3) : -1);
+  const paired = pairedOffice(floor, p.roles);
+  const roomOf = (seat: number) => (paired && seat < 6 ? 0 : Math.floor(seat / 3));
+  const [section, setSection] = useState(target >= 0 ? roomOf(target) : -1);
   const subset = section >= 0;
   const occupant = floor.seats[target];
   const who = (rid: string | null) => p.roles.find((r) => r.id === rid);
@@ -129,9 +124,11 @@ export function SeatForm({
             <option value={-1}>모든 방</option>
             {floor.rooms.map(
               (r, i) =>
-                !r.removed && (
+                !r.removed &&
+                !(paired && i === 1) && (
                   <option value={i} key={i}>
-                    {r.name}　·　{i * 3 + 1}~{i * 3 + 3}번
+                    {paired && i === 0 ? paired.name : r.name}　·　{i * 3 + 1}~
+                    {paired && i === 0 ? 6 : i * 3 + 3}번
                   </option>
                 ),
             )}
@@ -140,19 +137,30 @@ export function SeatForm({
       </div>
       <div className={'desks-mini' + (subset ? ' room-only' : '')}>
         {floor.seats.map((rid, i) => {
-          if (!usableSeat(floor, i) || (subset && Math.floor(i / 3) !== section)) return null;
+          const room = roomOf(i);
+          if (!usableSeat(floor, i) || (subset && room !== section)) return null;
           const role = who(rid);
+          const label =
+            paired?.leadIndex === i
+              ? role?.name.endsWith('팀')
+                ? role.name + '장'
+                : role?.name
+              : role?.name;
           return (
             <button
               key={i}
               type="button"
               aria-pressed={i === target}
               onClick={() => setTarget(i)}
-              title={floor.rooms[Math.floor(i / 3)].name + ' · ' + (role?.name || '빈자리')}
+              title={
+                (paired && room === 0 ? paired.name : floor.rooms[room].name) +
+                ' · ' +
+                (label || '빈자리')
+              }
             >
               <small>{i + 1}</small>
               {role ? <Avatar id={role.id} look={role.look} size={36} /> : <Plus />}
-              <span>{role?.name || '빈자리'}</span>
+              <span>{label || '빈자리'}</span>
             </button>
           );
         })}

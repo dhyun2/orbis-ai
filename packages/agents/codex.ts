@@ -284,6 +284,7 @@ export function modelArgs(model: unknown) {
 export async function runCodex({
   cwd,
   prompt,
+  imagePaths = [],
   write = false,
   model = '',
   effort = '',
@@ -299,6 +300,14 @@ export async function runCodex({
     throw new Error('Codex 추론 강도는 low, medium, high, xhigh 중에서 선택하세요.');
   }
   if (effort) options.push('-c', 'model_reasoning_effort=' + JSON.stringify(effort));
+  if (!Array.isArray(imagePaths)) throw new Error('첨부 이미지 경로 목록을 확인하세요.');
+  for (const path of imagePaths) {
+    if (typeof path !== 'string' || !isAbsolute(path) || path.includes('\0')) {
+      throw new Error('첨부 이미지의 절대 경로를 확인하세요.');
+    }
+    // Keep the variadic image option before --json so it never consumes the stdin marker.
+    options.push('--image', path);
+  }
   const cli = resolveCodex({ workspace: cwd });
   const status = await checkLogin(cli);
   signal?.throwIfAborted();

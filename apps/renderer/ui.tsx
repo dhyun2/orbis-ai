@@ -1,12 +1,13 @@
 import type { ReactNode, ComponentProps } from 'react';
-import type { Entry, Task } from '@studio/contracts';
+import type { Entry, Run, Task } from '@studio/contracts';
 import { X } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 
 export const labels = {
+  waiting: '답변 대기',
   running: '작업 중',
   queued: '순서 대기',
-  submitted: '총괄 제출',
+  submitted: '제출 완료',
   review: '검토 대기',
   accepted: '채택',
   failed: '실행 실패',
@@ -33,6 +34,19 @@ export const date = (ts?: string, all = false) => {
 };
 
 export const reportOf = (t: Task) => t.runs.findLast((r) => r.report);
+// Each revision delegates to a fresh set of first-run tasks. A past report
+// must keep its own assignments, order, and attachment versions.
+export function teamWorkers(tasks: readonly Task[], lead: Task, run: Run) {
+  if (!run.team?.taskIds.length) return [];
+  const workers = new Map(
+    tasks
+      .filter(
+        (t) => t.projectId === lead.projectId && t.leadTaskId === lead.id && t.runs[0]?.version === 1,
+      )
+      .map((t) => [t.id, t]),
+  );
+  return run.team.taskIds.flatMap((id) => workers.get(id) ?? []);
+}
 export const taskNo = (t: Pick<Task, 'number'>) => '#' + String(t.number).padStart(3, '0');
 export const headline = (report?: string) =>
   report
@@ -51,7 +65,19 @@ export const stats = (entries: Entry[]) => {
   for (const e of entries) totals[e.type] += e.amount;
   return { ...totals, balance: totals.opening + totals.income - totals.expense };
 };
-export function Status({ task }: { task: Pick<Task, 'status'> }) {
+export function Status({
+  task,
+}: {
+  task: Pick<Task, 'status'> & { runs?: Run[]; recovery?: Run['recovery'] };
+}) {
+  const recovery = task.recovery ?? task.runs?.at(-1)?.recovery;
+  if (task.status === 'failed' && recovery)
+    return (
+      <span className="status submitted" title={recovery.note}>
+        <i />
+        복구 검증
+      </span>
+    );
   return (
     <span className={'status ' + task.status}>
       <i />

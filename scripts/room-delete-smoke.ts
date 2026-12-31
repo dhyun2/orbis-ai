@@ -76,15 +76,6 @@ try {
   assert.equal(await dialog.locator('.desks-mini button').count(), 9);
   assert.equal(await dialog.locator('.desks-mini button small').first().innerText(), '4');
   await page.keyboard.press('Escape');
-  for (const [name, selector] of [
-    ['픽셀', '.ais-room .ais-desk'],
-    ['3D', '.loft .ais-desk'],
-    ['숲속', '.campus-desk'],
-  ]) {
-    await settings(name);
-    await page.locator(selector).first().waitFor();
-    assert.equal(await page.locator(selector).count(), 9);
-  }
   await decorate();
   await shot('room-restore');
   await button('방 복원').click();

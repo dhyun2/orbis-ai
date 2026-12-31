@@ -17,7 +17,6 @@ type DirectoryProps = Props<
   | 'person'
   | 'go'
   | 'visit'
-  | 'assign'
   | 'chat'
 > & {
   current?: Mission;
@@ -31,7 +30,7 @@ type DirectoryProps = Props<
   switchCompany: (tenant: Tenant) => void;
 };
 import { useContext, useMemo, useState } from 'react';
-import { missionStages } from '@studio/contracts';
+import { missionStages, pairedOffice } from '@studio/contracts';
 import {
   ChevronRight,
   Feather,
@@ -41,7 +40,6 @@ import {
   Network,
   PanelLeftClose,
   Search,
-  Send,
   UserPlus,
   Users,
   X,
@@ -97,12 +95,10 @@ function Member({
   selected,
   location,
   person,
-  assign,
   chat,
   walk,
   detail,
-}: Props<'person' | 'assign' | 'chat' | 'detail'> &
-  MemberData & { selected: boolean; walk: () => void }) {
+}: Props<'person' | 'chat' | 'detail'> & MemberData & { selected: boolean; walk: () => void }) {
   const { name, id, description, look } = role;
   const agent = useProvider(undefined, role);
   const runner = providerName(agent.provider);
@@ -150,9 +146,6 @@ function Member({
         </button>
       )}
       <div className="team-shortcuts">
-        <button title="업무 맡기기" aria-label={name + ' 업무 맡기기'} onClick={() => assign(id)}>
-          <Send />
-        </button>
         <button title={location + '로 이동'} aria-label={name + '에게 이동'} onClick={walk}>
           <MapPin />
         </button>
@@ -182,18 +175,20 @@ export function Directory(props: DirectoryProps) {
   const counts = { all: 0, active: 0, review: 0, idle: 0 };
   const groups = p.floors.map((f, i) => {
     const members: MemberData[] = [];
+    const paired = pairedOffice(f, p.roles);
     f.seats.forEach((id, index) => {
       if (!id) return;
       const role = byId.get(id);
       if (!role) return;
       const activity = active.get(id),
         report = reports.get(id);
-      const room = f.rooms?.[Math.floor(index / 3)]?.name;
+      const room = paired && index < 6 ? paired.name : f.rooms?.[Math.floor(index / 3)]?.name;
       const location = [i + 1 + 'F', f.name, room, index + 1 + '번 자리'].filter(Boolean).join(' · ');
       if (
         query &&
         ![
           role.name,
+          paired?.leadIndex === index ? role.name + '장' : '',
           id,
           role.description,
           agents?.get(id)?.provider ?? role.provider,
@@ -331,7 +326,6 @@ export function Directory(props: DirectoryProps) {
                         selected={selected === member.role.id}
                         walk={() => walkTo(f, member.role)}
                         person={person}
-                        assign={props.assign}
                         detail={props.detail}
                         chat={props.chat}
                       />

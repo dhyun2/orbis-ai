@@ -266,7 +266,6 @@ export function Person({
   missions,
   onMission,
   onRoom,
-  assign,
   detail,
   chat,
   research,
@@ -284,7 +283,6 @@ export function Person({
   | 'missions'
   | 'onMission'
   | 'onRoom'
-  | 'assign'
   | 'detail'
   | 'chat'
   | 'research'
@@ -316,6 +314,12 @@ export function Person({
         <Avatar id={role.id} look={role.look} size={54} />
         <span>{role.description}</span>
       </div>
+      {role.persona && (
+        <div className="note">
+          <b>페르소나</b>
+          <p>{role.persona}</p>
+        </div>
+      )}
       <div className="between">
         <button className="secondary" onClick={() => open('look', { id: role.id })}>
           <Shirt />
@@ -403,16 +407,18 @@ export function Person({
           <MessageSquareText />
           대화
         </button>
-        <button className="secondary" onClick={() => assign(role.id)}>
-          <Plus />
-          업무 맡기기
-        </button>
         <button className="secondary" onClick={() => research(role.id)}>
           조사 자료
         </button>
       </div>
       {areas.length > 0 && <small>프로젝트 담당 범위 · {areas.join(' · ')}</small>}
-      {(role.provider === 'claude' || !role.canWrite) && <small>검토 전용</small>}
+      <small>
+        {role.id === p.mapMasterId
+          ? '팀과 직원 생성 · 자리 배치'
+          : role.provider === 'claude' || !role.canWrite
+            ? '검토 전용'
+            : '파일 작성·수정 가능'}
+      </small>
       <h3>업무와 보고서 {all.length}건</h3>
       {all.length ? (
         <List p={p} tasks={all} detail={detail} />
@@ -651,7 +657,7 @@ export function Settings({
       </section>
       <section className="box info">
         <h2>실행과 저장</h2>
-        <p>동시 실행 최대 3개 · 파일 수정은 해당 경로에서 한 번에 한 건</p>
+        <p>한 팀은 최대 4명 동시 작업 · 같은 파일은 한 명씩 편집</p>
         <small>
           앱을 종료하면 실행 중인 작업도 중지됩니다. 중단된 작업은 수동으로 다시 요청하세요. 지시,
           피드백, 보고서, 운영비 내역을 운영체제의 AI Studio 사용자 폴더 안 studio.sqlite에 보관합니다.

@@ -101,6 +101,10 @@ try {
     // Do not use locator.press here. Its implicit focus could hide focus loss after a send.
     await page.keyboard.press('Enter');
     await panel.getByText(answer, { exact: true }).waitFor();
+    if (await panel.evaluate((el) => el.classList.contains('direct-chat'))) {
+      await panel.locator('textarea:focus').waitFor({ state: 'detached' });
+      await page.keyboard.press('Enter');
+    }
     await panel.locator('textarea:focus').waitFor();
     assert.equal(await input.inputValue(), '');
     history.push(['director', draft], ['developer', answer]);
@@ -124,22 +128,36 @@ try {
     thread,
     await multiline(input, '메모지 세 가지를 소개하려고 해.', '어떻게 비교하면 좋을까?'),
   );
+  const png =
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
+  await thread.locator('input[type=file]').setInputFiles({
+    name: '이전.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(png, 'base64'),
+  });
+  await button('이전.png 제거').waitFor();
   const followUp = '모바일에서는 어떻게 보여 줄까?';
   await page.keyboard.insertText(followUp);
   await send(thread, followUp);
+  const image = thread.getByRole('button', { name: '이전.png 크게 보기' });
+  await image.locator('img').waitFor();
+  assert.equal(await image.locator('img').getAttribute('src'), 'data:image/png;base64,' + png);
+  await image.click();
+  await button('사진 닫기').click();
+  await input.focus();
 
   const request = '모바일 화면을 캡처해서 이미지로 보고서에 첨부해 줘.';
   await page.keyboard.insertText(request);
+  const preview = thread.getByText('개발 · 이미지 자동 배정', { exact: true });
+  await preview.waitFor();
   if (process.env.STUDIO_SMOKE_CAPTURE)
     await page.screenshot({ path: resolve('.data/chat-keys.png'), scale: 'css' });
-  await thread.getByRole('button', { name: '업무로 맡기기', exact: true }).click();
-  const form = page.locator('dialog .delegate-form');
-  assert.equal(await form.locator('[name=roleId]').inputValue(), 'developer');
-  assert.equal(await form.locator('[name=request]').inputValue(), request);
-  await checkHistory();
-  await page.keyboard.press('Escape');
-  await form.waitFor({ state: 'hidden' });
+  assert.equal(await thread.getByRole('button', { name: /업무로 (맡기기|옮기기)/ }).count(), 0);
+  assert.equal(await page.locator('dialog .delegate-form').count(), 0);
   assert.equal(await input.inputValue(), request);
+  await checkHistory();
+  await input.fill('');
+  await preview.waitFor({ state: 'hidden' });
   await checkHistory();
 
   await button('우리 사무실').click();
@@ -148,9 +166,33 @@ try {
   await direct.getByText(answers[1], { exact: true }).waitFor();
   const message = direct.getByLabel('메시지', { exact: true });
   await send(direct, await multiline(message, '비교 기준이 필요해.', '어떤 항목을 보면 좋을까?'));
+  await message.fill('사진과 함께 보낼 메모');
+  await message.evaluate((el, encoded) => {
+    const files = new DataTransfer();
+    files.items.add(
+      new File([Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0))], '새사진.png', {
+        type: 'image/png',
+      }),
+    );
+    el.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData: files, bubbles: true, cancelable: true }),
+    );
+  }, png);
+  await button('새사진.png 제거').waitFor();
+  await page.keyboard.down('ArrowDown');
+  try {
+    await direct.waitFor({ state: 'detached' });
+  } finally {
+    await page.keyboard.up('ArrowDown');
+  }
+  await button('개발 대화').click();
+  await button('새사진.png 제거').click();
+  assert.equal(await message.inputValue(), '사진과 함께 보낼 메모');
+  assert.equal(await direct.getByRole('button', { name: '이전.png 크게 보기' }).count(), 1);
+  await checkHistory();
   assert.deepEqual(errors, []);
   console.log(
-    'Electron 통과 · 새 대화와 후속 질문, 1:1 Enter 전송, Shift+Enter 줄바꿈, IME·반복 키 보호, 입력 초점, 업무 초안 취소',
+    'Electron 통과 · 새 대화와 후속 질문, 1:1 Enter 전송, Shift+Enter 줄바꿈, IME·반복 키 보호, 입력 초점, 자동 배정 예고, 사진 전송·붙여넣기와 초안 복구',
   );
 } finally {
   await app?.close();

@@ -120,7 +120,7 @@ try {
   const direct = page.locator('.direct-chat');
   const message = direct.getByLabel('메시지', { exact: true });
   await message.fill(request);
-  await direct.getByText(designer + ' · 이미지 요청', { exact: true }).waitFor();
+  await direct.getByText(designer + ' · 이미지 자동 배정', { exact: true }).waitFor();
   await page.keyboard.press('Enter');
   await direct
     .locator('.chat-delivery[data-phase=assigned] .chat-delivery-open')
@@ -183,7 +183,7 @@ try {
   await results.waitFor({ state: 'hidden' });
   const fullMessage = thread.getByLabel('메시지', { exact: true });
   await fullMessage.fill(request);
-  await thread.getByText(designer + ' · 이미지 요청', { exact: true }).waitFor();
+  await thread.getByText(designer + ' · 이미지 자동 배정', { exact: true }).waitFor();
   await thread.getByRole('button', { name: '보내기', exact: true }).click();
   await thread.locator('.chat-delivery[data-phase=report] .chat-delivery-image img').nth(1).waitFor();
   const next = await state();

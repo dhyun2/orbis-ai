@@ -10,6 +10,7 @@ export interface ChatFocus {
 }
 type Jump = { id?: string } | null;
 interface ChatProps {
+  readChatImage: ReadChatImage;
   p: Project & { claude: Connection; models: ModelChoice[] };
   rooms: Room[];
   act: <A extends 'say' | 'room' | 'invite' | 'stopRoom'>(
@@ -21,7 +22,6 @@ interface ChatProps {
   conn: Connection;
   focus: ChatFocus | null;
   onFocus: (next: ChatFocus) => void;
-  onAssign: (roleId: string, preset: { title: string; request: string; develop?: boolean }) => void;
   onMission: (id: string) => void;
   onWatch: (id: string) => void;
   renderDelivery?: (message: Message, content: ReactNode) => ReactNode;
@@ -36,7 +36,6 @@ import {
   ChevronDown,
   ChevronUp,
   CircleAlert,
-  ClipboardPlus,
   Clock3,
   EyeOff,
   LoaderCircle,
@@ -48,23 +47,59 @@ import {
   UserPlus,
   X,
 } from 'lucide-react';
-import { resolveDelegation } from '@studio/contracts';
+import { resolveChat } from '@studio/contracts';
 import { Avatar, ProviderBadge } from '@studio/office';
 import { useMessageKeys } from './useMessageKeys.ts';
 import MeetingRoom from './MeetingRoom.tsx';
 import { ModelPicker, ReplyModel, useRoomModels } from './ModelPicker.tsx';
+import {
+  ImageDraft,
+  ImageInput,
+  MessageImages,
+  useImageInput,
+  type ReadChatImage,
+} from './ImageInput.tsx';
+export { ImageDraft, ImageInput, MessageImages, useImageInput };
 import './chat.css';
+
+const drafts = new Map<string, string>();
 
 export { ModelPicker, ReplyModel, useRoomModels, useMessageKeys };
 
-export function useDelegationPreview(text: string, roles: Role[], speakers: string[], enabled = true) {
+export function useDelegationPreview(
+  text: string,
+  roles: Role[],
+  speakers: string[],
+  enabled = true,
+  room?: Room | null,
+) {
   return useMemo(() => {
     if (!enabled || !speakers.length || !text.trim()) return null;
-    const route = resolveDelegation(text.trim(), roles, speakers);
+    const route = resolveChat(text.trim(), roles, speakers, room ?? undefined);
     if (!route) return null;
-    if (route.kind === 'clarify') return '담당 직원 한 명을 이름으로 지정해 주세요';
-    return route.role.name + ' · ' + (route.images ? '이미지 요청' : '검토 요청');
-  }, [enabled, text, roles, speakers]);
+    if (route.kind === 'clarify') return route.reason;
+    if (route.kind === 'persona')
+      return (
+        route.role.name +
+        ' · ' +
+        (route.persona ? '페르소나 저장' : '페르소나 초기화') +
+        (route.work ? ' + 업무 자동 배정' : '')
+      );
+    if (route.peerId)
+      return (
+        route.role.name +
+        ' · ' +
+        roles.find((r) => r.id === route.peerId)?.name +
+        ' 두 사람이 회의 후 보고해요'
+      );
+    if (route.team) return route.role.name + ' · 팀장이 분담하고 결과를 모아 보고해요';
+    return (
+      route.role.name +
+      ' · ' +
+      (route.images ? '이미지' : route.files ? '작업본' : '업무') +
+      ' 자동 배정'
+    );
+  }, [enabled, text, roles, speakers, room]);
 }
 
 const active = (room?: Room | null) => room?.status === 'queued' || room?.status === 'running';
@@ -223,14 +258,14 @@ function Picker({
 const Transcript = memo(function Transcript({
   room,
   roles,
-  onAssign,
   renderDelivery,
+  readChatImage,
   jump,
 }: {
   room: Room;
   roles: Role[];
-  onAssign: ChatProps['onAssign'] | null;
   renderDelivery?: ChatProps['renderDelivery'];
+  readChatImage: ReadChatImage;
   jump: Jump;
 }) {
   const byId = useRoleIndex(roles);
@@ -270,19 +305,6 @@ const Transcript = memo(function Transcript({
       el.scrollTop = el.scrollHeight;
     }
   }, [jump]);
-  function assign(m: Message, index: number) {
-    const question = room.messages.slice(0, index).findLast((item) => item.roleId === 'director');
-    const request = [
-      '다음 대화 내용을 토대로 작업해 주세요.',
-      '디렉터의 질문',
-      question?.text,
-      m.name + '의 의견',
-      m.text,
-    ]
-      .filter(Boolean)
-      .join('\n\n');
-    onAssign?.(m.roleId, { title: room.title, request: request.slice(0, 16000) });
-  }
   return (
     <div
       className="chat-log"
@@ -295,7 +317,7 @@ const Transcript = memo(function Transcript({
       }}
     >
       <div ref={contents}>
-        {room.messages.map((m, index) => {
+        {room.messages.map((m) => {
           const director = m.roleId === 'director';
           const role = byId.get(m.roleId);
           const usage = m.usage;
@@ -324,20 +346,15 @@ const Transcript = memo(function Transcript({
                   {!director && <ReplyModel message={m} />}
                   <time dateTime={m.time}>{stamp(m.time)}</time>
                 </div>
+                <MessageImages roomId={room.id} message={m} readChatImage={readChatImage} />
                 {director ? (
-                  <p className="chat-question">{m.text}</p>
+                  m.text && <p className="chat-question">{m.text}</p>
                 ) : (
                   <>
                     <article>
                       {m.delivery && renderDelivery ? renderDelivery(m, answer) : answer}
                     </article>
                     <div className="chat-actions">
-                      {role && !m.moderator && m.mode !== 'dispatch' && !m.delivery && onAssign && (
-                        <button onClick={() => assign(m, index)}>
-                          <ClipboardPlus />
-                          업무로 옮기기
-                        </button>
-                      )}
                       {usage?.input_tokens != null && usage?.output_tokens != null && (
                         <small>
                           입력 {number(usage.input_tokens)} · 출력 {number(usage.output_tokens)} 토큰
@@ -372,10 +389,10 @@ function Thread({
   busy,
   conn,
   onFocus,
-  onAssign,
   onMission,
   onWatch,
   renderDelivery,
+  readChatImage,
 }: ThreadProps) {
   const roles = useMemo(() => p.roles.filter((r) => r.id !== 'director'), [p.roles]);
   const byId = useRoleIndex(roles);
@@ -388,7 +405,14 @@ function Thread({
   const [jump, setJump] = useState<Jump>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
   const [title, setTitle] = useState('');
-  const [text, setText] = useState('');
+  const draftKey = JSON.stringify([p.id, room?.id ?? initialIds]);
+  const photos = useImageInput('chat:' + draftKey, busy || managed || invite);
+  const [text, setText] = useState(() => drafts.get(draftKey) ?? '');
+  function edit(value: string) {
+    if (value) drafts.set(draftKey, value);
+    else drafts.delete(draftKey);
+    setText(value);
+  }
   const input = useRef<HTMLTextAreaElement>(null);
   const hint = useId();
   const { composing, bindings } = useMessageKeys(send);
@@ -405,6 +429,7 @@ function Thread({
     roles,
     speakers,
     mode === 'discussion' && !managed && !invite && !room?.missionId && !missing,
+    room,
   );
   const selection = useRoomModels(p, room, speakers);
   const needsClaude = selection.members.some((m) => m.config.provider === 'claude');
@@ -418,7 +443,8 @@ function Thread({
     managed ||
     busy ||
     pending ||
-    !text.trim() ||
+    photos.reading ||
+    (!text.trim() && !photos.images.length) ||
     !speakers.length ||
     missing ||
     !!selection.invalid ||
@@ -429,29 +455,25 @@ function Thread({
     if (disabled || composing.current) return;
     const data = {
       text: text.trim(),
+      ...photos.data,
       roleIds: speakers,
       mode,
       models: selection.models,
-      ...(room ? { id: room.id } : { title: title.trim() || simple(text).slice(0, 48) }),
+      ...(room
+        ? { id: room.id }
+        : {
+            title: title.trim() || simple(text).slice(0, 48) || '사진 ' + photos.images.length + '장',
+          }),
     };
     act(room ? 'say' : 'room', data, ({ id }) => {
       selection.submitted();
-      setText((draft) => (draft === text ? '' : draft));
+      photos.sent();
+      if (drafts.get(draftKey) === text) edit('');
       setMode(null);
       setJump({});
       onFocus({ roomId: id });
     });
     input.current?.focus({ preventScroll: true });
-  }
-  const recipient = speakers.length === 1 ? speakers[0] : 'producer';
-  const team = recipient === 'producer';
-  function delegate() {
-    const request = text.trim() || room?.messages.findLast((m) => m.roleId === 'director')?.text || '';
-    onAssign(recipient, {
-      title: title.trim() || request.split('\n')[0].slice(0, 60),
-      request,
-      develop: false,
-    });
   }
   function toggleInvite(next: boolean) {
     setInvite(next);
@@ -491,7 +513,7 @@ function Thread({
     </button>
   );
   return (
-    <section className="chat-thread" aria-label={room?.title || '새 대화'}>
+    <section {...photos.bindings} className="chat-thread" aria-label={room?.title || '새 대화'}>
       {room && !invite ? (
         <>
           <div className="chat-topic">
@@ -546,8 +568,8 @@ function Thread({
           </div>
           <Transcript
             room={room}
+            readChatImage={readChatImage}
             roles={roles}
-            onAssign={managed ? null : onAssign}
             renderDelivery={renderDelivery}
             jump={jump}
           />
@@ -689,6 +711,7 @@ function Thread({
             )
           )}
           <div className="chat-input">
+            <ImageDraft input={photos} />
             <textarea
               aria-label="메시지"
               aria-describedby={hint}
@@ -702,24 +725,14 @@ function Thread({
                 pending
                   ? '다음 질문을 미리 작성하세요'
                   : room
-                    ? '이어서 질문하세요'
+                    ? '질문이나 할 일을 적어 주세요'
                     : '의논하고 싶은 내용을 적어 주세요'
               }
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => edit(e.target.value)}
               rows={2}
             />
             <div className="chat-send">
-              {speakers.length > 0 && !missing && (
-                <button
-                  className="secondary"
-                  disabled={busy}
-                  title="작성한 내용이나 마지막 요청을 업무 초안으로 열고 담당 직원 선택"
-                  onClick={delegate}
-                >
-                  <ClipboardPlus />
-                  {team ? '팀 업무로 맡기기' : '업무로 맡기기'}
-                </button>
-              )}
+              <ImageInput input={photos} />
               <button className="primary" disabled={disabled} onClick={send}>
                 <Send />
                 보내기
@@ -733,7 +746,7 @@ function Thread({
                     ? '답변이 끝나면 다음 질문을 보낼 수 있어요'
                     : mode === 'independent'
                       ? '독립 의견에서는 업무를 배정하지 않아요'
-                      : (preview ?? '“디자인팀에 화면 캡처 부탁해”라고 보내면 자동 배정')}
+                      : (preview ?? '질문은 바로 답하고, 부탁한 일은 이 대화에서 진행해요')}
               </span>
               <span>Enter 전송 · Shift+Enter 줄바꿈</span>
             </small>
@@ -752,10 +765,10 @@ export default function Chat({
   conn,
   focus,
   onFocus,
-  onAssign,
   onMission,
   onWatch,
   renderDelivery,
+  readChatImage,
 }: ChatProps) {
   const list = useMemo(() => rooms?.filter((r) => r.projectId === p.id) || [], [rooms, p.id]);
   const [entry] = useState(list[0]?.id);
@@ -774,7 +787,18 @@ export default function Chat({
           <History rooms={list} roles={p.roles} selected={room?.id} onFocus={onFocus} />
           <Thread
             key={p.id + ':' + (room?.id || 'new:' + ids.join(',') + ':' + focus?.nonce)}
-            {...{ p, room, act, busy, conn, onFocus, onAssign, onMission, onWatch, renderDelivery }}
+            {...{
+              p,
+              room,
+              act,
+              busy,
+              conn,
+              onFocus,
+              onMission,
+              onWatch,
+              renderDelivery,
+              readChatImage,
+            }}
             initialIds={ids}
           />
         </div>

@@ -1,8 +1,6 @@
 import type { Props } from './context.ts';
 import type { Role, Room } from '@studio/contracts';
-type ConversationProps = Props<
-  'detail' | 'p' | 'act' | 'busy' | 'person' | 'onRoom' | 'assign' | 'conn'
-> & {
+type ConversationProps = Props<'detail' | 'p' | 'act' | 'busy' | 'person' | 'onRoom' | 'conn'> & {
   role: Role;
   room?: Room;
   loading: boolean;
@@ -13,7 +11,6 @@ import { memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } fr
 import {
   ArrowDown,
   CircleAlert,
-  ClipboardPlus,
   Clock3,
   LoaderCircle,
   Maximize2,
@@ -25,6 +22,10 @@ import {
 import Markdown from 'react-markdown';
 import { Avatar } from '@studio/office';
 import {
+  ImageDraft,
+  ImageInput,
+  MessageImages,
+  useImageInput,
   ModelPicker,
   ReplyModel,
   useRoomModels,
@@ -32,14 +33,19 @@ import {
   useDelegationPreview,
 } from '@studio/collaboration';
 import { isActive } from '@studio/contracts';
+import { readChatImage } from './api.ts';
 import { date } from './ui.tsx';
 import ChatDelivery from './ChatDelivery.tsx';
 import './direct.css';
 
 // Unsent text only lives in this renderer. A panel can close or switch projects without losing it.
 const drafts = new Map<string, string>();
+const staffingIdeas = [
+  ['새 팀 만들기', '사운드팀 만들고 효과음 담당이랑 배경음 담당도 만들어줘.'],
+  ['직원 추가하기', '디자인팀에 아이콘 담당 한 명 추가해줘.'],
+];
 const ideas = [
-  ['최근 업무', '최근에 맡은 업무와 현재 진행 상황을 간단히 정리해 줘.'],
+  ['최근 업무', '최근에 맡은 업무는 어디까지 진행됐어?'],
   ['다음 할 일', '지금 가장 먼저 할 일과 그 이유를 알려 줘.'],
 ];
 const markdown = {
@@ -54,28 +60,13 @@ const Answer = memo(function Answer({ text }: { text: string }) {
   );
 });
 
-function newestDirect(rooms: Room[], projectId: string, roleId: string) {
-  let latest: Room | undefined;
-  for (const room of rooms || []) {
-    if (
-      room.projectId !== projectId ||
-      room.managed ||
-      room.missionId ||
-      room.roleIds.length !== 1 ||
-      room.roleIds[0] !== roleId
-    )
-      continue;
-    if (!latest || room.updated > latest.updated) latest = room;
-  }
-  return latest;
-}
-
 const Messages = memo(function Messages({
   role,
   roles,
   room,
   detail,
-}: { role: Role; roles: Role[]; room: Room } & Props<'detail'>) {
+  onRoom,
+}: { role: Role; roles: Role[]; room: Room } & Props<'detail' | 'onRoom'>) {
   const contents = useRef<HTMLDivElement>(null);
   const list = useRef<HTMLDivElement>(null);
   const [away, setAway] = useState(false);
@@ -114,6 +105,11 @@ const Messages = memo(function Messages({
         <div ref={contents}>
           {room.messages.map((m) => {
             const mine = m.roleId === 'director';
+            const waiting =
+              m.question &&
+              room.question?.messageId === m.id &&
+              room.question.roleId === role.id &&
+              m.roleId === role.id;
             const sender = role.id === m.roleId ? role : roles.find((r) => r.id === m.roleId);
             return (
               <article className={'direct-line' + (mine ? ' mine' : '')} key={m.id}>
@@ -124,11 +120,26 @@ const Messages = memo(function Messages({
                     {!mine && <ReplyModel message={m} />}
                     <time dateTime={m.time}>{date(m.time)}</time>
                   </div>
-                  <div className="direct-message">
+                  <div
+                    className="direct-message"
+                    data-question={waiting || undefined}
+                    id={waiting ? 'question-' + m.id : undefined}
+                  >
+                    {waiting && (
+                      <div className="direct-question">
+                        <span aria-hidden="true">?</span> 답변을 기다리고 있어요
+                      </div>
+                    )}
+                    <MessageImages roomId={room.id} message={m} readChatImage={readChatImage} />
                     {mine ? (
                       m.text
                     ) : m.delivery ? (
-                      <ChatDelivery projectId={room.projectId} message={m} detail={detail}>
+                      <ChatDelivery
+                        projectId={room.projectId}
+                        message={m}
+                        detail={detail}
+                        onRoom={onRoom}
+                      >
                         <Answer text={m.text} />
                       </ChatDelivery>
                     ) : (
@@ -171,19 +182,22 @@ function Conversation({
   busy,
   person,
   onRoom,
-  assign,
   detail,
   close,
   p,
   conn,
 }: ConversationProps) {
   const [text, setText] = useState(() => drafts.get(draftKey) || '');
+  const photos = useImageInput('direct:' + draftKey, busy || loading);
   const input = useRef<HTMLTextAreaElement>(null);
+  const [typing, setTyping] = useState(true);
   const { composing, bindings } = useMessageKeys(send);
   const hint = useId();
   const pending = room && isActive(room);
+  const question = room?.question?.roleId === role.id ? room.question : undefined;
   const speakers = useMemo(() => [role.id], [role.id]);
-  const preview = useDelegationPreview(text, p.roles, speakers);
+  const master = role.id === p.mapMasterId;
+  const preview = useDelegationPreview(text, p.roles, speakers, !question && !master, room);
   const selection = useRoomModels(p, room, speakers);
   const config = selection.members[0].config;
   const runner = config.provider === 'claude' ? 'Claude Code' : 'Codex CLI';
@@ -194,7 +208,8 @@ function Conversation({
     pending ||
     !!selection.invalid ||
     (!preview && !connection?.connected) ||
-    !text.trim();
+    photos.reading ||
+    (!text.trim() && !photos.images.length);
   useLayoutEffect(() => {
     const opener = document.activeElement;
     const panel = input.current?.closest('.direct-chat');
@@ -209,9 +224,9 @@ function Conversation({
     };
   }, []);
   useEffect(() => {
-    function escape(event: KeyboardEvent) {
+    function chatKeys(event: KeyboardEvent) {
       if (
-        event.key !== 'Escape' ||
+        (event.key !== 'Escape' && event.key !== 'Enter') ||
         event.defaultPrevented ||
         event.isComposing ||
         event.keyCode === 229 ||
@@ -219,11 +234,28 @@ function Conversation({
         document.querySelector('dialog[open],[aria-modal=true]')
       )
         return;
+      if (event.key === 'Enter') {
+        if (
+          event.repeat ||
+          event.shiftKey ||
+          event.altKey ||
+          event.metaKey ||
+          event.ctrlKey ||
+          !(
+            event.target === document.body ||
+            (event.target instanceof Element && event.target.matches('.campus-scene'))
+          )
+        )
+          return;
+        event.preventDefault();
+        input.current?.focus({ preventScroll: true });
+        return;
+      }
       event.preventDefault();
       close();
     }
-    window.addEventListener('keydown', escape);
-    return () => window.removeEventListener('keydown', escape);
+    window.addEventListener('keydown', chatKeys);
+    return () => window.removeEventListener('keydown', chatKeys);
   }, [close, composing]);
   function edit(value: string) {
     if (value) drafts.set(draftKey, value);
@@ -235,20 +267,33 @@ function Conversation({
     const body = text.trim();
     const data = {
       text: body,
+      ...photos.data,
       roleIds: [role.id],
       mode: 'discussion' as const,
       models: selection.models,
-      ...(room ? { id: room.id } : { title: body.replace(/\s+/g, ' ').slice(0, 48) }),
+      ...(room
+        ? { id: room.id }
+        : { title: body.replace(/\s+/g, ' ').slice(0, 48) || '사진 ' + photos.images.length + '장' }),
     };
     act(room ? 'say' : 'room', data, () => {
       selection.submitted();
+      photos.sent();
       // A reply to the request can arrive while the next draft is being written.
-      if (drafts.get(draftKey) === text) edit('');
+      if ((drafts.get(draftKey) ?? '') !== text || composing.current) return;
+      edit('');
+      // Release only this composer, never a later draft or another employee's chat.
+      const active = document.activeElement;
+      if (active instanceof HTMLElement && input.current?.closest('.direct-input')?.contains(active))
+        active.blur();
     });
-    input.current?.focus({ preventScroll: true });
   }
   return (
-    <section className="direct-chat" data-studio-chat-open="" aria-label={role.name + ' 1:1 대화'}>
+    <section
+      {...photos.bindings}
+      className="direct-chat"
+      data-studio-chat-open=""
+      aria-label={role.name + ' 1:1 대화'}
+    >
       <div className="direct-top">
         <button
           className="direct-person"
@@ -260,7 +305,12 @@ function Conversation({
             <strong>{role.name}</strong>
             <small title={runner + ' · ' + (config.model || '기본 모델')}>
               <i className={connection?.connected ? 'connected' : ''} />
-              {runner} · {config.model || '기본 모델'}
+              {master
+                ? '팀·직원 생성'
+                : role.canWrite && role.provider === 'codex'
+                  ? '파일 편집 가능'
+                  : runner}{' '}
+              · {config.model || '기본 모델'}
             </small>
           </span>
         </button>
@@ -290,7 +340,14 @@ function Conversation({
           대화를 불러오는 중입니다.
         </div>
       ) : room ? (
-        <Messages key={room.id} room={room} role={role} roles={p.roles} detail={detail} />
+        <Messages
+          key={room.id}
+          room={room}
+          role={role}
+          roles={p.roles}
+          detail={detail}
+          onRoom={onRoom}
+        />
       ) : (
         <div className="direct-intro">
           <Avatar id={role.id} look={role.look} size={74} />
@@ -298,7 +355,7 @@ function Conversation({
           <p>{role.description}</p>
           <div className="direct-ideas">
             {!text &&
-              ideas.map(([label, draft]) => (
+              (master ? staffingIdeas : ideas).map(([label, draft]) => (
                 <button
                   key={label}
                   onClick={() => {
@@ -352,32 +409,33 @@ function Conversation({
       <div className="direct-compose">
         <ModelPicker selection={selection} disabled={busy || loading || pending} />
         <div className="direct-input">
+          <ImageDraft input={photos} />
           <textarea
             ref={input}
             value={text}
             aria-label="메시지"
-            aria-describedby={hint}
+            aria-describedby={question ? 'question-' + question.messageId + ' ' + hint : hint}
             maxLength={8000}
             rows={2}
-            placeholder={pending ? '다음 메시지를 미리 적어 두세요' : '메시지를 입력하세요'}
+            placeholder={
+              pending
+                ? '다음 메시지를 미리 적어 두세요'
+                : question
+                  ? '답변을 입력해 주세요'
+                  : master
+                    ? '어떤 팀과 직원을 만들까요?'
+                    : '질문이나 할 일을 적어 주세요'
+            }
             onChange={(event) => edit(event.target.value)}
             {...bindings}
+            onFocus={() => setTyping(true)}
+            onBlur={() => {
+              bindings.onBlur();
+              setTyping(false);
+            }}
           />
           <div>
-            <button
-              className="direct-assign"
-              disabled={busy}
-              title="작성한 메시지를 업무 초안으로 열기"
-              onClick={() =>
-                assign(role.id, {
-                  request: text.trim(),
-                  title: text.trim().split('\n')[0].slice(0, 60),
-                })
-              }
-            >
-              <ClipboardPlus />
-              {role.id === 'producer' ? '팀 업무로 맡기기' : '업무로 맡기기'}
-            </button>
+            <ImageInput input={photos} />
             <button className="direct-send" disabled={disabled} onClick={send}>
               <Send />
               보내기
@@ -386,10 +444,17 @@ function Conversation({
         </div>
         <p id={hint} className="direct-caption">
           <span aria-live="polite">
-            {preview ?? '“디자인팀에 화면 캡처 부탁해”라고 보내면 자동 배정'}
+            {question
+              ? '이 답변은 진행 중인 업무에 전달돼요'
+              : master
+                ? '팀과 직원의 역할을 알려 주면 자리를 배치해요'
+                : (preview ??
+                  (p.roles.some((r) => r.parentId === role.id)
+                    ? '팀원에게 일을 나눠 맡기고 결과를 모아 보고할게요'
+                    : '질문은 바로 답하고, 부탁한 일은 여기서 진행해요'))}
           </span>
           <br />
-          Enter 전송 · Shift+Enter 줄바꿈
+          {typing ? 'Enter 전송 · Shift+Enter 줄바꿈' : 'Enter 대화 계속 · WASD 또는 방향키로 이동'}
         </p>
       </div>
     </section>
@@ -399,29 +464,29 @@ function Conversation({
 export function Direct({
   p,
   roleId,
+  room,
   rooms,
   act,
   busy,
   person,
   onRoom,
-  assign,
   detail,
   close,
   conn,
-}: Props<'detail' | 'p' | 'rooms' | 'act' | 'busy' | 'person' | 'onRoom' | 'assign' | 'conn'> & {
+}: Props<'detail' | 'p' | 'rooms' | 'act' | 'busy' | 'person' | 'onRoom' | 'conn'> & {
   roleId: string;
+  room?: Room;
   close: () => void;
 }) {
   const role = p.roles.find((r) => r.id === roleId);
   if (!role) return null;
   const key = JSON.stringify([p.id, roleId]);
-  const room = newestDirect(rooms, p.id, roleId);
   return (
     <Conversation
       key={key}
       draftKey={key}
       loading={!rooms}
-      {...{ p, conn, role, room, act, busy, person, onRoom, assign, detail, close }}
+      {...{ p, conn, role, room, act, busy, person, onRoom, detail, close }}
     />
   );
 }

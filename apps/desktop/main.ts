@@ -99,6 +99,7 @@ async function invoke(event: IpcMainInvokeEvent, raw: unknown) {
   try {
     const d = parseRequest(raw);
     if (!d) return { error: '요청 형식이나 길이를 확인하세요.' };
+    if (d.action === 'chatImage') return studio.readChatImage(d.roomId, d.messageId, d.id);
     if (d.action === 'state') return d.since === studio.generation ? null : studio.snapshot(d.since);
     if (d?.action === 'artifact' || d?.action === 'openDesk') return await artifact(studio, win, d);
     if (d?.action === 'manuscript') {

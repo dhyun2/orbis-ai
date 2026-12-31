@@ -68,6 +68,14 @@ try {
     await dialog.getByRole('button', { name, exact: true }).click();
   };
   const close = () => p.keyboard.press('Escape');
+  const newMission = async () => {
+    await nav('총괄 현황');
+    await p
+      .locator('.header-actions')
+      .getByRole('button', { name: '총괄에게 맡기기', exact: true })
+      .click();
+    await dialog.locator('textarea').waitFor();
+  };
   const state = () => p.evaluate(() => window.studio.request({ action: 'state' }));
   await p.bringToFront();
   await p.waitForFunction(() => document.visibilityState === 'visible' && document.hasFocus());
@@ -112,14 +120,13 @@ try {
   await p.locator('.team-search input').fill('총괄');
   await btn('총괄 프로듀서에게 이동').click();
   await p.locator('.station-links').waitFor();
+  assert.equal(await p.getByRole('button', { name: /업무 맡기기/ }).count(), 0);
   await p.keyboard.press('e');
   await p.locator('.direct-chat textarea').fill('이어서 작성할 메시지');
   await btn('대화 닫기').click();
-  await p.locator('.station-links button').first().click();
+  await p.locator('.station-links').getByRole('button', { name: '대화', exact: true }).click();
   assert.equal(await p.locator('.direct-chat textarea').inputValue(), '이어서 작성할 메시지');
   await btn('대화 닫기').click();
-  await officeMenu('3D');
-  await p.locator('.ais-desk').first().waitFor();
   await p.waitForFunction(
     async () => (await window.studio.request({ action: 'state' })).connection.connected,
     null,
@@ -128,27 +135,15 @@ try {
   assert.equal((await state()).connection.version, 'codex-cli 0.0.1');
   const old = (await state()).projects[0];
   assert.equal(old.roles.length, 4);
-  const pos = () => p.locator('.ais-me').first().getAttribute('style');
-  await p.locator('.loft canvas').waitFor();
-  const before = await pos();
-  await p.keyboard.down('d');
-  await p.waitForTimeout(360);
-  await p.keyboard.up('d');
-  assert.notEqual(await pos(), before);
   await btn('확대').click();
-  await btn('왼쪽 회전').click();
-  await btn('카메라 초기화').click();
-  await p.locator('.loft .lift').click();
+  await btn('내 위치로').click();
+  await p.locator('.campus-lift').click();
   await dialog.getByText('구름 승강기').waitFor();
   await close();
-  await officeMenu('픽셀');
-  await p.locator('.ais-room').waitFor();
-  await officeMenu('3D');
-  await p.locator('.loft canvas').waitFor();
   await officeMenu('층 추가');
   await dialog.locator('input').fill('테스트 층');
   await submit();
-  await p.locator('.ais-empty').nth(3).click();
+  await p.locator('.plaza .campus-desk.vacant').nth(3).click();
   await btn('이 자리에 새 직원 등록').click();
   await btn('무작위').click();
   await dialog.locator('[name=name]').fill('테스트 연구원');
@@ -172,7 +167,7 @@ try {
   const moved = (await state()).projects[0];
   assert.equal(moved.floors[1].seats[3], 'producer');
   assert.equal(moved.floors[0].seats[0], next.roles[4].id);
-  await btn('총괄에게 맡기기').click();
+  await newMission();
   await dialog.locator('textarea').fill('테스트 진행');
   await dialog.locator('[name=limit]').selectOption('2');
   await submit();
@@ -214,9 +209,17 @@ try {
   await btn('설정 저장').click();
   await btn('설정 저장').waitFor({ state: 'hidden' });
   await dialog.getByRole('button', { name: '대화', exact: true }).click();
-  await p.locator('textarea[aria-label=메시지]').fill('직접 지시 초안');
-  await btn('팀 업무로 맡기기').click();
-  assert.equal(await dialog.locator('textarea').inputValue(), '직접 지시 초안');
+  const direct = p.locator('.direct-chat');
+  const draft = '직접 지시 초안';
+  await direct.getByLabel('메시지', { exact: true }).fill(draft);
+  assert.equal(await direct.getByRole('button', { name: /업무로 맡기기/ }).count(), 0);
+  await btn('대화 닫기').click();
+  await btn('바로 대화 · 총괄 프로듀서').click();
+  assert.equal(await direct.getByLabel('메시지', { exact: true }).inputValue(), draft);
+  await btn('대화 닫기').click();
+  assert.equal((await state()).missions.length, completed.missions.length);
+  await newMission();
+  await dialog.locator('textarea').fill(draft);
   await submit();
   await btn('전체 중지').click();
   await btn('다시 맡기기').waitFor();
@@ -267,7 +270,7 @@ try {
   await dialog.locator('[name=path]').fill(dev);
   await submit();
   await dialog.waitFor({ state: 'hidden' });
-  await btn('총괄에게 맡기기').click();
+  await newMission();
   assert.equal(await btn('개발 및 QA').getAttribute('aria-pressed'), 'true');
   await dialog.locator('textarea').fill('보너스 점수를 1에서 2로 올려 주세요');
   await submit();
@@ -297,7 +300,7 @@ try {
   assert.equal(await readFile(score, 'utf8'), 'export const bonus = 2;\n');
   assert.deepEqual(errors, []);
   console.log(
-    'Electron 통과 · 직원 등록, 외형, 층, 맞교환, 총괄·회의·종합보고, 채택, 대화에서 위임, 취소, 화면 전환, 공유층 지도·직원 검색·대화, Git QA 승인 및 병합',
+    'Electron 통과 · 직원 등록, 외형, 층, 맞교환, 총괄·회의·종합보고, 채택, 프로필과 공유층 대화 초안 유지, 미션 취소, 화면 전환, 직원 검색, Git QA 승인 및 병합',
   );
 } finally {
   await app?.close();

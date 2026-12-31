@@ -121,3 +121,97 @@ test('소스 반영, 외부 연락, 실기기와 개인정보 관련 요청은 �
   ])
     assert.equal(resolve(text), null, text);
 });
+
+const studio = [
+  { id: 'design', name: '디자인팀' },
+  { id: 'inn', name: '객잔 디자인팀', parentId: 'design' },
+  { id: 'gear', name: '장비 디자인팀', parentId: 'design' },
+  { id: 'maintenance', name: '유지보수팀' },
+  { id: 'refactor', name: '리팩토링 담당', parentId: 'maintenance' },
+  { id: 'development', name: '개발팀' },
+  { id: 'plan', name: '강호령 기획자', parentId: 'development' },
+  { id: 'code', name: '강호령 개발자', parentId: 'development' },
+];
+
+test('팀장에게 한 요청은 팀으로 넘기고 직접 지명과 단독 작업은 구별한다', () => {
+  for (const [speaker, text, owner, output, team] of [
+    ['design', '객잔 배경 시안 두 개 그려줘', 'design', 'images', 'team'],
+    ['design', '객잔한테 한지 시안 부탁해', 'inn', 'images'],
+    ['design', '장비 비교 버튼을 오른쪽으로 옮겨줘', 'design', 'files', 'team'],
+    ['design', '객잔이랑 장비 시안 만들어 줘', 'design', 'images', 'team'],
+    ['design', '네가 직접 객잔 배경 그려줘', 'design', 'images'],
+    ['design', '장비 이미지 3개 비교해줘', 'design', 'report', 'team'],
+    ['development', '강호령의 입장 조건을 정리해 줘', 'development', 'report', 'team'],
+    ['development', '강호령의 입장 조건을 구현해 줘', 'development', 'files', 'team'],
+    ['development', '강호령 보상 한 번만 받게 해줘', 'development', 'files', 'team'],
+    ['development', '강호령 보상 코드 수정하고 테스트해줘', 'development', 'files', 'team'],
+    ['maintenance', '버그 찾아줘', 'maintenance', 'report', 'team'],
+    ['maintenance', '코드 리팩토링해', 'maintenance', 'files', 'team'],
+    [
+      'design',
+      '팀원들한테 객잔, 기연, 강호첩, 장비 화면 분석하게 하고 취합해서 보고해줘',
+      'design',
+      'report',
+      'team',
+    ],
+    [
+      'design',
+      '밑에 애들한테 업무 나눠서 동시에 작업시키고 취합해서 나한테 보고해줘',
+      'design',
+      'report',
+      'team',
+    ],
+    ['design', '각 담당자에게 업무를 나눠서 결과를 종합해줘', 'design', 'report', 'team'],
+    ['design', '객잔 디자인팀이랑 장비 디자인팀한테 시안 각자 맡겨줘', 'design', 'images', 'team'],
+    ['gear', '교체 창 좀 고쳐 줘', 'gear', 'files'],
+  ]) {
+    const route = resolveDelegation(text, studio, [speaker]);
+    assert(route?.kind === 'task', text);
+    assert.equal(!!route.team, !!team, text);
+    assert.equal(route.role.id, owner, text);
+    assert.equal(route.images ? 'images' : route.files ? 'files' : 'report', output, text);
+  }
+});
+
+test('질문, 예시, 제약, 일반 회의에서는 대화 상대를 작업자로 추정하지 않는다', () => {
+  for (const text of [
+    '객잔 배경은 뭐가 좋을까?',
+    '지금 뭐 해?',
+    '기획안 보여줘',
+    '업무 진행 상황 정리해줘',
+    '수정하지 말고 의견만 줘',
+    '아직 실행하지마',
+    '시안 만들면 어떨까?',
+    '장비 이미지 만들어줘 라고 하면 돼?',
+    '만든 거 푸시해줘',
+    '지금은 설명만 해줘',
+    'UI 시안 추천해줘',
+    '개발팀에 코드 수정하고 배포해줘',
+  ])
+    assert.equal(resolveDelegation(text, studio, ['design']), null, text);
+  assert.equal(resolveDelegation('시안 만들어줘', studio, ['design', 'development']), null);
+  assert.equal(
+    resolveDelegation('시안 만들어줘', studio, ['design'], {
+      roleIds: ['design', 'development'],
+      messages: [],
+    }),
+    null,
+  );
+  assert.equal(resolveDelegation('진행해', studio, ['design'])?.kind, 'clarify');
+});
+
+test('팀장에게 문제 설명과 함께 보낸 독립된 개선 지시를 처리하며 인용과 보류를 구별한다', () => {
+  const route = resolveDelegation(
+    '왜 배경이 늦게 나와? 전환 속도를 개선해. 장비 화면도 느리던데? ',
+    studio,
+    ['development'],
+  );
+  assert(route?.kind === 'task' && route.team && route.files);
+  for (const text of [
+    '왜 느려? 개선해. 이건 예시야',
+    '왜 느려? 개선해. 지금은 보류',
+    '왜 느려? 개선해. 외부로 전송해줘',
+    '왜 느려? 장비 화면도 느린데?',
+  ])
+    assert.equal(resolveDelegation(text, studio, ['development']), null, text);
+});

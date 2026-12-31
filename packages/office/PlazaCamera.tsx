@@ -11,13 +11,13 @@ interface PlazaCamera {
   overview?: () => void;
   company?: () => void;
   table?: (x?: number) => void;
-  focus?: (px: number, py: number) => void;
+  focus?: (px: number, py: number, roomWidth?: number) => void;
   step?: (delta: number) => void;
   recenter?: () => void;
   see?: (px: number, py: number) => void;
 }
 import { useLayoutEffect, useRef } from 'react';
-import { Crosshair, Minus, Plus, Scan, Building2 } from 'lucide-react';
+import { Crosshair, Minus, Plus, Scan, Building2, Map as MapIcon } from 'lucide-react';
 
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -194,7 +194,14 @@ export function usePlazaCamera({ plan, projectId, viewRoom, clear }: PlazaCamera
       framing = 'company';
       company(active.current);
     };
-    api.focus = (px, py) => focus(px, py, Math.max(scale, Math.min(w / 465, h / 336)));
+    api.focus = (px, py, roomWidth = 256) =>
+      focus(
+        px,
+        py,
+        roomWidth > 256
+          ? Math.min(w / (roomWidth + 32), h / 336)
+          : Math.max(scale, Math.min(w / 465, h / 336)),
+      );
     api.step = (dx) => focus(x + (dx * 0.65 * w) / scale, y);
     api.recenter = () => {
       const at = api.at || { x: plan.origin.x, y: plan.origin.y };
@@ -232,8 +239,9 @@ export function usePlazaCamera({ plan, projectId, viewRoom, clear }: PlazaCamera
   }, [plan.width, plan.height, plan.origin.x, plan.origin.y, clear]);
   useLayoutEffect(() => {
     if (viewRoom) {
-      const r = active.current.rooms[viewRoom.index];
-      if (r) camera.current.focus?.(r.x + 128, r.y + 134);
+      const target = active.current.rooms[viewRoom.index];
+      const r = target?.hidden ? active.current.rooms[0] : target;
+      if (r) camera.current.focus?.(r.x + (r.width ?? 256) / 2, r.y + 134, r.width);
     }
   }, [viewRoom]);
   useLayoutEffect(() => {
@@ -252,7 +260,7 @@ export function usePlazaCamera({ plan, projectId, viewRoom, clear }: PlazaCamera
     scene,
     camera,
     cmd,
-    tools: (
+    tools: (openMap: () => void) => (
       <div className="plaza-tools" role="group" aria-label="공유층 보기">
         <button aria-label="축소" title="축소" onClick={cmd('zoom', 1 / 1.26)}>
           <Minus />
@@ -274,6 +282,15 @@ export function usePlazaCamera({ plan, projectId, viewRoom, clear }: PlazaCamera
         </button>
         <button aria-label="내 위치로" title="내 위치로" onClick={cmd('recenter')}>
           <Crosshair />
+        </button>
+        <button
+          className="plaza-map-open"
+          aria-label="사무실 지도"
+          aria-haspopup="dialog"
+          onClick={openMap}
+        >
+          <MapIcon />
+          지도
         </button>
       </div>
     ),

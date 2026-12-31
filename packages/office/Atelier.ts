@@ -1,3 +1,5 @@
+export { paintPlaza } from './PlazaArt.ts';
+export { plazaPlan } from './PlazaPlan.ts';
 import type { Slot } from './model.ts';
 import type { Interior } from '@studio/contracts';
 // Coordinates are in the native pixel grid. Render this static layer once per floor.

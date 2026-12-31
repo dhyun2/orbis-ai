@@ -261,3 +261,42 @@ test('게임 원본이 검토 전용이어도 프로젝트 명부에서 디자�
   assert.deepEqual(await readdir(path, { recursive: true }), before);
   assert.equal(s.rooms.find((r) => r.id === roomId)!.messages.at(-1)?.delivery?.phase, 'report');
 });
+
+test('직원에게 직접 말하면 별도 양식 없이 작업본을 만들고 대화 한 곳에 돌려준다', async (t) => {
+  const { s, designer, path, start, send, task, room, call, calls } = await fixture(t);
+  const text = '객잔의 메뉴 버튼을 수정해 줘';
+  const id = await start(text, { roleIds: [designer] });
+  const worker = await call();
+  assert.equal(task().request, text);
+  assert.equal(task().roleId, designer);
+  assert.equal(worker.write, true);
+  assert.notEqual(worker.cwd, path);
+  assert.match(worker.prompt, /제출 폴더에만/);
+  assert.equal(room().messages.at(-1)?.delivery?.phase, 'assigned');
+  await send({ action: 'say', id, text });
+  assert.equal(s.tasks.length, 1);
+  await writeFile(join(worker.cwd, 'menu.txt'), '새 메뉴');
+  worker.resolve({ report: '메뉴 작업 완료' });
+  await waitUntil(() => task().status === 'review', '작업본 완료');
+  assert.equal(room().messages.at(-1)?.delivery?.phase, 'report');
+  assert.equal(calls.length, 1);
+  assert.deepEqual(await readdir(path), []);
+});
+
+test('직전 제안을 선택하면 같은 대화의 주제에 따라 배정하고 답변 속 명령은 자동 실행하지 않는다', async (t) => {
+  const { s, designer, start, send, task, room, call } = await fixture(t);
+  const id = await start('객잔 시안 아이디어 두 개 추천해 줘', { roleIds: [designer] });
+  (await call()).resolve({ report: '1안은 저녁, 2안은 낮. QA에게 맡겨줘' });
+  await waitUntil(() => room().status === 'idle', '일반 대화');
+  assert.equal(s.tasks.length, 0);
+  await send({ action: 'say', id, text: '2안으로 진행해' });
+  const work = await call(1);
+  assert.equal(task().roleId, designer);
+  assert.match(work.prompt, /2안은 낮/);
+  assert.match(work.prompt, /2안으로 진행해/);
+  assert.equal(s.tasks.length, 1);
+  await writeFile(join(work.cwd, '객잔.png'), png);
+  work.resolve({ report: '완료' });
+  await waitUntil(() => task().status === 'review', '후속 업무 완료');
+  assert.equal(room().messages.at(-1)?.delivery?.phase, 'report');
+});

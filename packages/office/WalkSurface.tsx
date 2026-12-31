@@ -9,7 +9,7 @@ import {
   type MouseEvent,
   type CSSProperties,
 } from 'react';
-import { Armchair, BookOpenText, ClipboardList, MessageCircle, Send, X } from 'lucide-react';
+import { Armchair, BookOpenText, ClipboardList, MessageCircle, X } from 'lucide-react';
 import { Avatar } from './Animals.tsx';
 import type { Point, Slot, Activity, StaffActions, Occupant } from './model.ts';
 import './campus.css';
@@ -19,6 +19,7 @@ interface WalkOptions<Key> {
   scene: RefObject<HTMLDivElement | null>;
   camera: RefObject<{ follow?: (x: number, y: number) => void }>;
   onNear: (id: Key | null) => void;
+  onKeyboardMove?: () => void;
   onInteract: (at: Point) => void;
   nearest: (at: Point) => Key | null;
   plan: {
@@ -30,7 +31,8 @@ interface WalkOptions<Key> {
   };
 }
 
-type CardProps = StaffActions & {
+type CardProps = Omit<StaffActions, 'onAssign'> & {
+  arrived?: boolean;
   close: () => void;
   s: Slot & Activity & { projectId?: string; company?: string; role: Occupant };
 };
@@ -47,18 +49,43 @@ const hotkeys: Record<string, [number, number]> = {
   arrowright: [1, 0],
 };
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
-const isTyping = (e: KeyboardEvent) =>
-  e.isComposing ||
-  e.metaKey ||
-  e.ctrlKey ||
-  e.altKey ||
-  (e.target instanceof Element &&
-    e.target.closest('input,textarea,select,[contenteditable=true],dialog,.direct-chat')) ||
-  document.querySelector('dialog[open]');
+// Desk chat gives plain arrows to the floor, even mid-draft. Keep native
+// selection shortcuts, model pickers, unrelated editors and modals local.
+function isTyping(e: KeyboardEvent) {
+  if (
+    e.defaultPrevented ||
+    e.metaKey ||
+    e.ctrlKey ||
+    e.altKey ||
+    document.querySelector('dialog[open],[aria-modal=true]')
+  )
+    return true;
+  const target = e.target;
+  if (!(target instanceof Element)) return !!e.isComposing;
+  if (
+    target.closest('[data-studio-chat-open]') &&
+    !target.closest('select,[role=listbox]') &&
+    !e.shiftKey &&
+    /^Arrow(?:Left|Right|Up|Down)$/.test(e.key)
+  )
+    return false;
+  return (
+    e.isComposing ||
+    e.keyCode === 229 ||
+    !!target.closest('input,textarea,select,[contenteditable=true],dialog,.direct-chat')
+  );
+}
+
+function movementKey(e: KeyboardEvent) {
+  // The physical keys keep working when the input source is Korean.
+  return /^Key[WASD]$/.test(e.code) ? e.code.slice(-1).toLowerCase() : e.key.toLowerCase();
+}
+
 export function useWalk<Key>({
   avatar,
   scene,
   onNear,
+  onKeyboardMove,
   onInteract,
   nearest,
   plan,
@@ -70,18 +97,19 @@ export function useWalk<Key>({
     pressed = useRef(new Set<string>()),
     [waypoint, setWaypoint] = useState<Point | null>(null),
     frame = useRef<(() => void) | null>(null);
-  const interact = useRef({ onInteract, nearest });
+  const interact = useRef({ onInteract, nearest, onKeyboardMove });
   useLayoutEffect(() => {
-    interact.current = { onInteract, nearest };
+    interact.current = { onInteract, nearest, onKeyboardMove };
   });
   const navigate = useCallback(
     (end: Point) => {
+      scene.current?.focus({ preventScroll: true });
       const steps = route(position.current, end);
       destination.current = steps;
       setWaypoint(steps.at(-1) ?? null);
       frame.current?.();
     },
-    [route],
+    [route, scene],
   );
   useEffect(() => {
     let raf = 0,
@@ -90,7 +118,7 @@ export function useWalk<Key>({
       walker = avatar.current;
     function tick(time: number) {
       raf = 0;
-      let delta = Math.min(0.05, (time - previous) / 1000 || 0.016);
+      let delta = previous ? Math.max(0, Math.min(0.05, (time - previous) / 1000)) : 1 / 60;
       previous = time;
       let at = position.current,
         dx = 0,
@@ -150,7 +178,7 @@ export function useWalk<Key>({
     };
     const down = (e: KeyboardEvent) => {
       if (isTyping(e)) return;
-      const key = e.key.toLowerCase();
+      const key = movementKey(e);
       if (key === 'e' && !e.repeat) {
         interact.current.onInteract(position.current);
         return;
@@ -162,13 +190,16 @@ export function useWalk<Key>({
       if (!Object.hasOwn(hotkeys, key)) return;
       e.preventDefault();
       if (keys.has(key)) return;
+      scene.current?.focus({ preventScroll: true });
+      interact.current.onKeyboardMove?.();
       destination.current = [];
       setWaypoint(null);
       keys.add(key);
       onNear(null);
-      start();
+      // Even a tap shorter than one frame should take a step.
+      if (!raf) tick(performance.now());
     };
-    const up = (e: KeyboardEvent) => keys.delete(e.key.toLowerCase());
+    const up = (e: KeyboardEvent) => keys.delete(movementKey(e));
     window.addEventListener('blur', halt);
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
@@ -181,10 +212,17 @@ export function useWalk<Key>({
       frame.current = null;
       keys.clear();
     };
-  }, [avatar, onNear, camera, passable, plan]);
+  }, [avatar, onNear, camera, passable, plan, scene]);
   return {
     waypoint,
     navigate,
+    nearby: () => (destination.current.length ? null : nearest(position.current)),
+    stopHere: () => {
+      destination.current = [];
+      pressed.current.clear();
+      setWaypoint(null);
+      return position.current;
+    },
     point: (e: MouseEvent<HTMLElement>) => {
       const r = scene.current!.getBoundingClientRect();
       return {
@@ -196,11 +234,11 @@ export function useWalk<Key>({
 }
 export function StationCard({
   s,
+  arrived,
   close,
   onRole,
   onTask,
   onChat,
-  onAssign,
   onResearch,
   onSeat,
 }: CardProps) {
@@ -233,14 +271,15 @@ export function StationCard({
         {s.company && <b>{s.company} · </b>}
         {s.current?.title || s.role.description}
       </p>
+      {arrived && (
+        <div className="station-arrival" role="status">
+          <kbd>Space</kbd> 스페이스바로 대화
+        </div>
+      )}
       <div className="station-links">
-        <button onClick={() => onChat(id)}>
+        <button aria-keyshortcuts="Space" title="스페이스바로 대화" onClick={() => onChat(id)}>
           <MessageCircle />
           대화
-        </button>
-        <button onClick={() => onAssign(id)}>
-          <Send />
-          업무 맡기기
         </button>
         <button
           title="업무 기록"

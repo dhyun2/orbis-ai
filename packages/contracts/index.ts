@@ -1,3 +1,6 @@
+export { discussionPeer } from './discussion-request.ts';
+export { resolveChat } from './chat-request.ts';
+export { pairedOffice } from './team-office.ts';
 export * from './delegation.ts';
 export { ownershipIndex } from './ownership.ts';
 import type { Snapshot } from './domain.ts';

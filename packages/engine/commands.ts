@@ -2,7 +2,7 @@ import type { StudioRequest } from '@studio/contracts/ipc';
 
 export type EngineAction = Exclude<
   StudioRequest,
-  { action: 'state' | 'choose' | 'tree' | 'preview' | 'openDesk' | 'artifact' | 'manuscript' }
+  { action: 'chatImage' | 'state' | 'choose' | 'tree' | 'preview' | 'openDesk' | 'artifact' | 'manuscript' }
 >;
 export type Command<A extends EngineAction['action']> = Extract<EngineAction, { action: A }>;
 export type BuildingChange = Command<

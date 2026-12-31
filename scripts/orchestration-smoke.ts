@@ -158,29 +158,37 @@ try {
   assert.equal(snapshot.rooms[0].models!.developer.model, model);
   const developer = snapshot.projects[0].roles.find((r) => r.id === 'developer')!;
   assert.equal(developer.model, '');
-  await button('업무로 맡기기').click();
-  const form = page.locator('dialog .delegate-form');
-  const title = '초안과 시안 제작';
-  assert.equal(await form.locator('[name=roleId]').inputValue(), 'developer');
-  await form.locator('[name=title]').fill(title);
-  await form.locator('[name=request]').fill('작업본과 미리보기, 실행 주소를 제출해 줘.');
-  await form.locator('[name=write]').check();
-  await form.locator('button.primary').click();
-  await page.locator('dialog .record h2').filter({ hasText: title }).waitFor();
-  const { id } = (await state()).tasks.find((t) => t.title === title)!;
+  const request = '전투 화면 시안 만들어줘';
+  await chat.getByLabel('메시지', { exact: true }).fill(request);
+  await chat.getByText('개발 · 이미지 자동 배정', { exact: true }).waitFor();
+  assert.equal(await chat.getByRole('button', { name: /업무로 맡기기/ }).count(), 0);
+  assert.equal((await state()).tasks.length, 0);
+  await chat.getByRole('button', { name: '보내기', exact: true }).click();
+  await chat.locator('.chat-delivery[data-phase=assigned]').waitFor();
+  assert.equal(await page.locator('dialog .delegate-form').count(), 0);
+  const { tasks, rooms } = await state();
+  assert.equal(tasks.length, 1);
+  assert.equal(tasks[0].request, request);
+  const { id } = tasks[0];
+  assert.equal(rooms[0].messages.find((m) => m.delivery?.phase === 'assigned')?.delivery?.taskId, id);
   const task = await taskDone(id);
   const run = task.runs.at(-1);
   assert.ok(run);
   assert.equal(task.roleId, 'developer');
   assert.equal(task.desk, true);
   assert.equal(run.write, true);
+  await chat.locator('.chat-delivery[data-phase=report] .chat-delivery-open').click();
+  await page.locator('dialog .record h2').filter({ hasText: task.title }).waitFor();
   await button('닫기').click();
   await button('대화 닫기').click();
   assert.deepEqual(
     run.items!.map((i) => i.type),
     ['image', 'image', 'file', 'link'],
   );
-  assert.equal(await readFile(join(developer.folder.root, 'draft.md'), 'utf8'), draft);
+  const folders = await readdir(developer.folder.root);
+  assert.equal(folders.length, 1);
+  assert.match(folders[0], /^report-.+-1$/);
+  assert.equal(await readFile(join(developer.folder.root, folders[0], 'draft.md'), 'utf8'), draft);
   assert.deepEqual(await readdir(project), []);
   await button('보고함').click();
   await button('이미지').click();
@@ -251,7 +259,7 @@ try {
   assert.deepEqual(await readdir(project), []);
   assert.deepEqual(errors, []);
   console.log(
-    'Electron 통과 · 대화 모델 선택과 유지, 개인 업무, 이미지 확대·비교와 보고서 이동, 문서·링크, 인계 동의와 승인 후 반영',
+    'Electron 통과 · 대화 모델 선택과 유지, 자동 배정과 보고, 이미지 확대·비교와 보고서 이동, 문서·링크, 인계 동의와 승인 후 반영',
   );
 } finally {
   await app?.close();

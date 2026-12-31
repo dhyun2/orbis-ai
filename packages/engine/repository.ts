@@ -5,6 +5,7 @@ import type { Records } from './domain.ts';
 // Only this adapter knows how domain records are stored. A successful write
 // advances the generation before subscribers fetch changes by generation ID.
 export class RecordRepository {
+  private readonly db: DatabaseSync;
   private readonly upsert;
   private readonly rows;
   private readonly upsertDelivery;
@@ -12,6 +13,7 @@ export class RecordRepository {
   private readonly onChange?: (generation: number) => void;
   generation = 0;
   constructor(db: DatabaseSync, onChange?: (generation: number) => void) {
+    this.db = db;
     db.exec(
       'PRAGMA busy_timeout=3000; CREATE TABLE IF NOT EXISTS items (id TEXT PRIMARY KEY, kind TEXT, data TEXT)',
     );
@@ -39,6 +41,44 @@ export class RecordRepository {
   saveDelivery(task: Records['task'], room: Records['room']) {
     this.upsertDelivery.run(task.id, JSON.stringify(task), room.id, JSON.stringify(room));
     this.advance(task.id, room.id);
+  }
+  saveDiscussion(task: Records['task'], source: Records['room'], meeting: Records['room']) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.upsert.run(task.id, 'task', JSON.stringify(task));
+      for (const room of [source, meeting]) this.upsert.run(room.id, 'room', JSON.stringify(room));
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+    this.advance(task.id, source.id, meeting.id);
+  }
+  saveAssignment(project: Records['project'], room: Records['room'], task?: Records['task']) {
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      this.upsert.run(project.id, 'project', JSON.stringify(project));
+      this.upsert.run(room.id, 'room', JSON.stringify(room));
+      if (task) this.upsert.run(task.id, 'task', JSON.stringify(task));
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+    this.advance(project.id, room.id, ...(task ? [task.id] : []));
+  }
+  // Never expose a partial team to the scheduler or the renderer.
+  saveTeam(leader: Records['task'], tasks: Records['task'][]) {
+    const batch = [leader, ...tasks];
+    this.db.exec('BEGIN IMMEDIATE');
+    try {
+      for (const task of batch) this.upsert.run(task.id, 'task', JSON.stringify(task));
+      this.db.exec('COMMIT');
+    } catch (error) {
+      this.db.exec('ROLLBACK');
+      throw error;
+    }
+    this.advance(...batch.map((t) => t.id));
   }
   advance(...ids: string[]) {
     this.generation++;
